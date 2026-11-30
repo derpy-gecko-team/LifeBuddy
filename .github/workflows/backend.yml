@@ -40,8 +40,55 @@ jobs:
       - run: chmod +x mvnw
       - run: ./mvnw -B verify
 
-  docker:
+  docker-smoke-test:
     needs: build-test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: lifebuddy
+          POSTGRES_USER: lifebuddy
+          POSTGRES_PASSWORD: lifebuddy
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t lifebuddy-backend:test backend
+
+      - name: Start backend container
+        run: |
+          docker run -d --name backend --network host \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/lifebuddy \
+            -e SPRING_DATASOURCE_USERNAME=lifebuddy \
+            -e SPRING_DATASOURCE_PASSWORD=lifebuddy \
+            -e JWT_SECRET="$(openssl rand -base64 32)" \
+            lifebuddy-backend:test
+
+      - name: Wait until the backend is healthy
+        run: |
+          for i in $(seq 1 45); do
+            if curl -fs http://localhost:8080/actuator/health | grep -q '"status":"UP"'; then
+              echo "Backend is UP"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend did not become healthy in 90 seconds"
+          exit 1
+
+      - name: Show backend logs
+        if: always()
+        run: docker logs backend
+
+  docker:
+    needs: [build-test, docker-smoke-test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
