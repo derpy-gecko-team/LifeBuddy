@@ -53,6 +53,9 @@ class GuideControllerHttpTest {
     @MockitoBean
     private AiClientService aiClientService;
 
+    @MockitoBean
+    private QuestGateway questGateway;
+
     @BeforeEach
     void setUpUserLookup() {
         User user = new User();
