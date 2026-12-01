@@ -2,11 +2,13 @@ package com.derpygecko.lifebuddy.guide;
 
 import com.derpygecko.lifebuddy.ai.AiClientService;
 import com.derpygecko.lifebuddy.ai.AiServiceException;
+import com.derpygecko.lifebuddy.ai.dto.ActiveJourney;
 import com.derpygecko.lifebuddy.ai.dto.AiProcessRequest;
 import com.derpygecko.lifebuddy.ai.dto.AiProcessResponse;
 import com.derpygecko.lifebuddy.ai.dto.JevCheckRequest;
 import com.derpygecko.lifebuddy.ai.dto.JevCheckResponse;
 import com.derpygecko.lifebuddy.ai.dto.UserContext;
+import com.derpygecko.lifebuddy.guide.dto.AppliedChanges;
 import com.derpygecko.lifebuddy.guide.dto.InteractionResponse;
 import com.derpygecko.lifebuddy.user.PreferenceType;
 import com.derpygecko.lifebuddy.user.UserPreference;
@@ -30,13 +32,16 @@ public class GuideService {
 
     private final AiClientService aiClientService;
     private final UserService userService;
+    private final QuestGateway questGateway;
     private final boolean mockMode;
 
     public GuideService(AiClientService aiClientService,
                         UserService userService,
+                        QuestGateway questGateway,
                         @Value("${ai.mock:false}") boolean mockMode) {
         this.aiClientService = aiClientService;
         this.userService = userService;
+        this.questGateway = questGateway;
         this.mockMode = mockMode;
     }
 
@@ -45,26 +50,36 @@ public class GuideService {
             return InteractionResponse.messageOnly("(mock) Great, I heard: \"" + userText + "\". Keep going!");
         }
 
+        // The AI calls run outside any transaction, so no DB connection is held while waiting for them.
+        AiProcessResponse result;
         try {
-            JevCheckResponse check = aiClientService.checkInputWithJev(
-                    new JevCheckRequest(userText, List.of()));
+            List<ActiveJourney> journeys = questGateway.activeJourneys(userId);
+
+            JevCheckResponse check = aiClientService.checkInputWithJev(new JevCheckRequest(
+                    userText,
+                    journeys.stream().map(ActiveJourney::title).toList()));
             if (!check.isSafe() || !check.isRelevant()) {
                 return InteractionResponse.messageOnly(NOT_RELEVANT_MESSAGE);
             }
 
-            AiProcessResponse result = aiClientService.processTurn(new AiProcessRequest(
+            result = aiClientService.processTurn(new AiProcessRequest(
                     userText,
                     check.intent(),
                     loadUserContext(userId),
-                    List.of(),
-                    List.of()));
-
-            // Quests and map tiles are wired in once the quest and map services exist.
-            return InteractionResponse.messageOnly(result.guideReply());
+                    questGateway.activeQuests(userId),
+                    questGateway.availableTileTypes(),
+                    journeys));
         } catch (AiServiceException e) {
             log.warn("AI service unavailable, returning fallback reply", e);
             return InteractionResponse.messageOnly(FALLBACK_MESSAGE);
         }
+
+        AppliedChanges changes = questGateway.applyAiResult(userId, result);
+
+        return new InteractionResponse(
+                result.guideReply() != null ? result.guideReply() : FALLBACK_MESSAGE,
+                changes.updatedQuests(),
+                changes.newMapTile());
     }
 
     private UserContext loadUserContext(Long userId) {
