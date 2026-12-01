@@ -11,8 +11,10 @@ import com.derpygecko.lifebuddy.guide.dto.QuestSummary;
 import com.derpygecko.lifebuddy.user.User;
 import com.derpygecko.lifebuddy.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.*;
@@ -20,6 +22,10 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class MapService implements QuestGateway {
+
+    static final String ACTIVE = "ACTIVE";
+    static final String COMPLETED = "COMPLETED";
+    static final String DEFAULT_TILE_TYPE = "GENERAL";
 
     private static final int[][] HEX_DIRECTIONS = {
             {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, -1}, {-1, 1}
@@ -34,15 +40,18 @@ public class MapService implements QuestGateway {
     private final UserRepository userRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public List<ActiveQuest> activeQuests(Long userId) {
-        return questRepository.findByJourneyUserIdAndStatus(userId, "ACTIVE").stream()
+        return questRepository.findByJourneyUserIdAndStatus(userId, ACTIVE).stream()
                 .map(q -> new ActiveQuest(q.getId(), q.getTitle()))
                 .toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ActiveJourney> activeJourneys(Long userId) {
         return journeyRepository.findByUserId(userId).stream()
+                .filter(j -> ACTIVE.equals(j.getStatus()))
                 .map(j -> new ActiveJourney(j.getId(), j.getTitle(), j.getTileType()))
                 .toList();
     }
@@ -56,50 +65,50 @@ public class MapService implements QuestGateway {
     @Transactional
     public AppliedChanges applyAiResult(Long userId, AiProcessResponse aiResult) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
 
         List<QuestSummary> updatedQuests = new ArrayList<>();
 
-        // 1. Marchează quest-urile completate (doar dacă aparțin userului)
-        if (aiResult.questsCompletedIds() != null) {
-            for (Long completedId : aiResult.questsCompletedIds()) {
-                questRepository.findById(completedId)
-                        .filter(q -> q.getJourney().getUser().getId().equals(userId))
-                        .ifPresent(q -> {
-                            q.setStatus("COMPLETED");
-                            q.setCompletedAt(Instant.now());
-                            Quest saved = questRepository.save(q);
-                            updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus()));
-                        });
-            }
+        // 1. Mark completed quests (only the user's own active ones)
+        for (Long completedId : aiResult.questsCompletedIds()) {
+            questRepository.findByIdAndJourneyUserId(completedId, userId)
+                    .filter(q -> ACTIVE.equals(q.getStatus()))
+                    .ifPresent(q -> {
+                        markCompleted(q);
+                        updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus()));
+                    });
         }
 
-        // 2. Creează un Journey nou sau adaugă quest-uri la unul existent (al userului)
+        // 2. Add quests to one of the user's journeys, or create a new journey
         Journey affectedJourney = null;
         boolean isNewJourney = false;
-
         if (aiResult.targetJourneyId() != null) {
-            affectedJourney = journeyRepository.findById(aiResult.targetJourneyId())
-                    .filter(j -> j.getUser().getId().equals(userId))
+            affectedJourney = journeyRepository.findByIdAndUserId(aiResult.targetJourneyId(), userId)
                     .orElse(null);
         } else if (aiResult.journeyTitle() != null && !aiResult.journeyTitle().isBlank()) {
             int[] coords = findNextFreeHex(userId);
             affectedJourney = new Journey();
             affectedJourney.setUser(user);
-            affectedJourney.setTitle(aiResult.journeyTitle());
-            affectedJourney.setTileType(aiResult.selectedTileType() != null ? aiResult.selectedTileType() : "GENERAL");
+            affectedJourney.setTitle(aiResult.journeyTitle().strip());
+            affectedJourney.setTileType(DEFAULT_TILE_TYPES.contains(aiResult.selectedTileType())
+                    ? aiResult.selectedTileType()
+                    : DEFAULT_TILE_TYPE);
             affectedJourney.setCoordQ(coords[0]);
             affectedJourney.setCoordR(coords[1]);
             affectedJourney = journeyRepository.save(affectedJourney);
             isNewJourney = true;
         }
 
-        if (affectedJourney != null && aiResult.questsToCreate() != null) {
+        if (affectedJourney != null) {
             for (QuestToCreate qtc : aiResult.questsToCreate()) {
+                if (qtc.title() == null || qtc.title().isBlank()) {
+                    continue;
+                }
                 Quest quest = new Quest();
                 quest.setJourney(affectedJourney);
-                quest.setTitle(qtc.title());
+                quest.setTitle(qtc.title().strip());
                 quest.setCategory(qtc.category());
+                affectedJourney.getQuests().add(quest);
                 Quest saved = questRepository.save(quest);
                 updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus()));
             }
@@ -111,22 +120,23 @@ public class MapService implements QuestGateway {
                 affectedJourney.getTileType(),
                 affectedJourney.getCoordQ(),
                 affectedJourney.getCoordR(),
-                0
-        )
+                0)
                 : null;
 
         return new AppliedChanges(updatedQuests, newMapTile);
     }
 
+    @Transactional(readOnly = true)
     public List<MapDtos.HexTileDto> getUserMap(Long userId) {
         return journeyRepository.findByUserId(userId).stream()
                 .map(this::toHexTileDto)
                 .toList();
     }
 
-    public MapDtos.JourneyDetailDto getJourneyDetails(Long journeyId) {
-        Journey journey = journeyRepository.findById(journeyId)
-                .orElseThrow(() -> new IllegalArgumentException("Journey not found"));
+    @Transactional(readOnly = true)
+    public MapDtos.JourneyDetailDto getJourneyDetails(Long userId, Long journeyId) {
+        Journey journey = journeyRepository.findByIdAndUserId(journeyId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Journey not found"));
 
         List<MapDtos.QuestDto> active = new ArrayList<>();
         List<MapDtos.QuestDto> completed = new ArrayList<>();
@@ -136,7 +146,7 @@ public class MapService implements QuestGateway {
                     q.getId(), q.getTitle(), q.getCategory(), q.getStatus(),
                     q.getStartedAt(), q.getCompletedAt(), q.getDurationMinutes()
             );
-            if ("COMPLETED".equals(q.getStatus())) {
+            if (COMPLETED.equals(q.getStatus())) {
                 completed.add(dto);
             } else {
                 active.add(dto);
@@ -151,12 +161,15 @@ public class MapService implements QuestGateway {
     }
 
     @Transactional
-    public void completeQuest(Long questId) {
-        Quest quest = questRepository.findById(questId)
-                .orElseThrow(() -> new IllegalArgumentException("Quest not found"));
-        quest.setStatus("COMPLETED");
+    public void completeQuest(Long userId, Long questId) {
+        Quest quest = questRepository.findByIdAndJourneyUserId(questId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quest not found"));
+        markCompleted(quest);
+    }
+
+    private void markCompleted(Quest quest) {
+        quest.setStatus(COMPLETED);
         quest.setCompletedAt(Instant.now());
-        questRepository.save(quest);
     }
 
     private int[] findNextFreeHex(Long userId) {
@@ -190,7 +203,7 @@ public class MapService implements QuestGateway {
 
     private MapDtos.HexTileDto toHexTileDto(Journey j) {
         int total = j.getQuests().size();
-        int done = (int) j.getQuests().stream().filter(q -> "COMPLETED".equals(q.getStatus())).count();
+        int done = (int) j.getQuests().stream().filter(q -> COMPLETED.equals(q.getStatus())).count();
         return new MapDtos.HexTileDto(
                 j.getId(), j.getTitle(), j.getTileType(),
                 j.getCoordQ(), j.getCoordR(), j.getStatus(), total, done
