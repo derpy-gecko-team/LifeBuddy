@@ -54,7 +54,7 @@ class GuideServiceTest {
                 .isEqualTo(GuideService.NOT_RELEVANT_MESSAGE);
         verify(quests, never()).applyAiResult(any(), any());
     }
-/*
+
     @Test
     void sendsActiveQuestsAndJourneysToTheAi() {
         aiAccepts();
@@ -72,7 +72,7 @@ class GuideServiceTest {
         assertThat(sent.getValue().activeJourneys()).extracting(ActiveJourney::id).containsExactly(7L);
         assertThat(sent.getValue().availableTileTypes()).containsExactly("GYM", "FOREST");
     }
-*/
+
     @Test
     void returnsWhatTheQuestSideSaved() {
         aiAccepts();

@@ -37,7 +37,4 @@ public class MapDtos {
             List<QuestDto> completedQuests
     ) {}
 
-    public record ChatRequest(Long userId, String message) {}
-
-    public record ChatResponse(String guideReply, HexTileDto updatedTile) {}
 }
