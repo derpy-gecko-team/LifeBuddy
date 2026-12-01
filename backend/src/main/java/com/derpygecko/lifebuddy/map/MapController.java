@@ -21,11 +21,6 @@ public class MapController {
         return mapService.getJourneyDetails(journeyId);
     }
 
-    @PostMapping("/chat")
-    public MapDtos.ChatResponse chat(@RequestBody MapDtos.ChatRequest request) {
-        return mapService.handleUserMessage(request.userId(), request.message());
-    }
-
     @PatchMapping("/quests/{questId}/complete")
     public void completeQuest(@PathVariable Long questId) {
         mapService.completeQuest(questId);

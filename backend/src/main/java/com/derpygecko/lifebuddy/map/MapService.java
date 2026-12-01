@@ -1,7 +1,13 @@
 package com.derpygecko.lifebuddy.map;
 
-import com.derpygecko.lifebuddy.ai.AiClientService;
-import com.derpygecko.lifebuddy.ai.dto.*;
+import com.derpygecko.lifebuddy.ai.dto.ActiveJourney;
+import com.derpygecko.lifebuddy.ai.dto.ActiveQuest;
+import com.derpygecko.lifebuddy.ai.dto.AiProcessResponse;
+import com.derpygecko.lifebuddy.ai.dto.QuestToCreate;
+import com.derpygecko.lifebuddy.guide.QuestGateway;
+import com.derpygecko.lifebuddy.guide.dto.AppliedChanges;
+import com.derpygecko.lifebuddy.guide.dto.MapTileSummary;
+import com.derpygecko.lifebuddy.guide.dto.QuestSummary;
 import com.derpygecko.lifebuddy.user.User;
 import com.derpygecko.lifebuddy.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +19,7 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
-public class MapService {
+public class MapService implements QuestGateway {
 
     private static final int[][] HEX_DIRECTIONS = {
             {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, -1}, {-1, 1}
@@ -26,7 +32,91 @@ public class MapService {
     private final JourneyRepository journeyRepository;
     private final QuestRepository questRepository;
     private final UserRepository userRepository;
-    private final AiClientService aiClientService;
+
+    @Override
+    public List<ActiveQuest> activeQuests(Long userId) {
+        return questRepository.findByJourneyUserIdAndStatus(userId, "ACTIVE").stream()
+                .map(q -> new ActiveQuest(q.getId(), q.getTitle()))
+                .toList();
+    }
+
+    @Override
+    public List<ActiveJourney> activeJourneys(Long userId) {
+        return journeyRepository.findByUserId(userId).stream()
+                .map(j -> new ActiveJourney(j.getId(), j.getTitle(), j.getTileType()))
+                .toList();
+    }
+
+    @Override
+    public List<String> availableTileTypes() {
+        return DEFAULT_TILE_TYPES;
+    }
+
+    @Override
+    @Transactional
+    public AppliedChanges applyAiResult(Long userId, AiProcessResponse aiResult) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        List<QuestSummary> updatedQuests = new ArrayList<>();
+
+        // 1. Marchează quest-urile completate (doar dacă aparțin userului)
+        if (aiResult.questsCompletedIds() != null) {
+            for (Long completedId : aiResult.questsCompletedIds()) {
+                questRepository.findById(completedId)
+                        .filter(q -> q.getJourney().getUser().getId().equals(userId))
+                        .ifPresent(q -> {
+                            q.setStatus("COMPLETED");
+                            q.setCompletedAt(Instant.now());
+                            Quest saved = questRepository.save(q);
+                            updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus()));
+                        });
+            }
+        }
+
+        // 2. Creează un Journey nou sau adaugă quest-uri la unul existent (al userului)
+        Journey affectedJourney = null;
+        boolean isNewJourney = false;
+
+        if (aiResult.targetJourneyId() != null) {
+            affectedJourney = journeyRepository.findById(aiResult.targetJourneyId())
+                    .filter(j -> j.getUser().getId().equals(userId))
+                    .orElse(null);
+        } else if (aiResult.journeyTitle() != null && !aiResult.journeyTitle().isBlank()) {
+            int[] coords = findNextFreeHex(userId);
+            affectedJourney = new Journey();
+            affectedJourney.setUser(user);
+            affectedJourney.setTitle(aiResult.journeyTitle());
+            affectedJourney.setTileType(aiResult.selectedTileType() != null ? aiResult.selectedTileType() : "GENERAL");
+            affectedJourney.setCoordQ(coords[0]);
+            affectedJourney.setCoordR(coords[1]);
+            affectedJourney = journeyRepository.save(affectedJourney);
+            isNewJourney = true;
+        }
+
+        if (affectedJourney != null && aiResult.questsToCreate() != null) {
+            for (QuestToCreate qtc : aiResult.questsToCreate()) {
+                Quest quest = new Quest();
+                quest.setJourney(affectedJourney);
+                quest.setTitle(qtc.title());
+                quest.setCategory(qtc.category());
+                Quest saved = questRepository.save(quest);
+                updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus()));
+            }
+        }
+
+        MapTileSummary newMapTile = isNewJourney
+                ? new MapTileSummary(
+                affectedJourney.getId(),
+                affectedJourney.getTileType(),
+                affectedJourney.getCoordQ(),
+                affectedJourney.getCoordR(),
+                0
+        )
+                : null;
+
+        return new AppliedChanges(updatedQuests, newMapTile);
+    }
 
     public List<MapDtos.HexTileDto> getUserMap(Long userId) {
         return journeyRepository.findByUserId(userId).stream()
@@ -57,70 +147,6 @@ public class MapService {
                 journey.getId(), journey.getTitle(), journey.getTileType(),
                 journey.getCoordQ(), journey.getCoordR(), journey.getStatus(),
                 active, completed
-        );
-    }
-
-    @Transactional
-    public MapDtos.ChatResponse handleUserMessage(Long userId, String message) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        List<ActiveJourney> activeJourneys = journeyRepository.findByUserId(userId).stream()
-                .map(j -> new ActiveJourney(j.getId(), j.getTitle(), j.getTileType()))
-                .toList();
-
-        List<ActiveQuest> activeQuests = questRepository.findByJourneyUserIdAndStatus(userId, "ACTIVE").stream()
-                .map(q -> new ActiveQuest(q.getId(), q.getTitle()))
-                .toList();
-
-        AiProcessRequest aiRequest = new AiProcessRequest(
-                message,
-                "GENERAL",
-                new UserContext(List.of(), List.of(), List.of()),
-                activeQuests,
-                DEFAULT_TILE_TYPES,
-                activeJourneys
-        );
-
-        AiProcessResponse aiResponse = aiClientService.processTurn(aiRequest);
-
-        // 1. Marchează quest-urile completate detectate de AI
-        for (Long completedId : aiResponse.questsCompletedIds()) {
-            questRepository.findById(completedId).ifPresent(q -> {
-                q.setStatus("COMPLETED");
-                q.setCompletedAt(Instant.now());
-                questRepository.save(q);
-            });
-        }
-
-        // 2. Creează un Journey nou sau adaugă quest-uri la unul existent
-        Journey affectedJourney = null;
-        if (aiResponse.targetJourneyId() != null) {
-            affectedJourney = journeyRepository.findById(aiResponse.targetJourneyId()).orElse(null);
-        } else if (aiResponse.journeyTitle() != null && !aiResponse.journeyTitle().isBlank()) {
-            int[] coords = findNextFreeHex(userId);
-            affectedJourney = new Journey();
-            affectedJourney.setUser(user);
-            affectedJourney.setTitle(aiResponse.journeyTitle());
-            affectedJourney.setTileType(aiResponse.selectedTileType() != null ? aiResponse.selectedTileType() : "GENERAL");
-            affectedJourney.setCoordQ(coords[0]);
-            affectedJourney.setCoordR(coords[1]);
-        }
-
-        if (affectedJourney != null) {
-            for (QuestToCreate qtc : aiResponse.questsToCreate()) {
-                Quest quest = new Quest();
-                quest.setJourney(affectedJourney);
-                quest.setTitle(qtc.title());
-                quest.setCategory(qtc.category());
-                affectedJourney.getQuests().add(quest);
-            }
-            affectedJourney = journeyRepository.save(affectedJourney);
-        }
-
-        return new MapDtos.ChatResponse(
-                aiResponse.guideReply(),
-                affectedJourney != null ? toHexTileDto(affectedJourney) : null
         );
     }
 
@@ -170,5 +196,4 @@ public class MapService {
                 j.getCoordQ(), j.getCoordR(), j.getStatus(), total, done
         );
     }
-
 }
