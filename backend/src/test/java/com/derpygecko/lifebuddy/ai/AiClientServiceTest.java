@@ -58,7 +58,7 @@ class AiClientServiceTest {
 
         AiProcessResponse response = service.processTurn(new AiProcessRequest(
                 "Did 40 minutes of cardio", "COMPLETE_QUEST",
-                new UserContext(List.of(), List.of(), List.of()), List.of(), List.of()));
+                new UserContext(List.of(), List.of(), List.of()), List.of(), List.of(), List.of()));
 
         assertThat(response.guideReply()).isEqualTo("Nice work!");
         assertThat(response.questsToCreate()).isEmpty();
