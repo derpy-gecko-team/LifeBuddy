@@ -1,10 +1,13 @@
+import 'package:lifebuddy/auth/auth_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lifebuddy/auth/login_form.dart';
 import 'package:lifebuddy/home_shell.dart';
 import 'package:lifebuddy/theme/app_colors.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, required this.auth});
+
+  final AuthRepository auth;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -70,13 +73,14 @@ class _LoginPageState extends State<LoginPage>
     super.dispose();
   }
 
-  Future<String?> _fakeAuth() async {
-    await Future.delayed(const Duration(seconds: 1));
-    if (!mounted) return null;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeShell()),
-    );
-    return null; // returning a String instead shows it as the error message
+  Future<String?> _enter(Future<String?> attempt) async {
+    final error = await attempt;
+    if (error == null && mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const HomeShell()),
+      );
+    }
+    return error;
   }
 
   @override
@@ -109,8 +113,8 @@ class _LoginPageState extends State<LoginPage>
                   child: Padding(
                     padding: const EdgeInsets.all(20.0),
                     child: LoginForm(
-                      onLogin: (identifier, password) => _fakeAuth(),
-                      onRegister: (username, email, password) => _fakeAuth(),
+                      onLogin: (email, password) =>_enter(widget.auth.login(email: email, password: password)),
+                      onRegister: (username, email, password) => _enter(widget.auth.register(username: username, email: email, password: password)),
                     ),
                   ),
                 ),

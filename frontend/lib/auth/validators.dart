@@ -10,7 +10,7 @@ abstract final class AuthValidators {
   static String? username(String? v) {
     final s = v?.trim() ?? '';
     if (s.isEmpty) return 'Choose a username';
-    if (s.length < 3 || s.length > 20) return 'Use 3-20 characters';
+    if (s.length < 3 || s.length > 50) return 'Use 3-50 characters';
     if (!_usernameRe.hasMatch(s)) return 'Only letters, numbers and underscores';
     return null;
   }
