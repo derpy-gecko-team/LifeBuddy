@@ -1,3 +1,7 @@
+import 'package:lifebuddy/auth/auth_api.dart';
+import 'package:lifebuddy/auth/auth_repository.dart';
+import 'package:lifebuddy/auth/session_store.dart';
+import 'package:lifebuddy/core/api_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lifebuddy/home_shell.dart';
 import 'package:lifebuddy/pages/login_page.dart';
@@ -9,8 +13,16 @@ import 'buddy/active_buddy.dart';
 import 'guildhall/theme/guild_theme.dart';
 import 'pages/bazaar_page.dart';
 
-void main() => runApp(const LifeBuddyApp());
-
+void main() {
+  late final AuthRepository auth;
+  final dio = createDio(
+    readToken: () async => auth.token,
+    onUnauthorized: () => auth.logout(),
+  );
+  auth = AuthRepository(api: AuthApi(dio), store: SecureSessionStore());
+  runApp(LifeBuddyApp(auth: auth));
+}
+  
 /// Developer shortcut: skip the login and open straight on one tab.
 ///
 ///     flutter run --dart-define=START_TAB=buddy
@@ -19,13 +31,16 @@ void main() => runApp(const LifeBuddyApp());
 const _startTab = String.fromEnvironment('START_TAB');
 
 class LifeBuddyApp extends StatefulWidget {
-  const LifeBuddyApp({super.key});
+  const LifeBuddyApp({super.key, required this.auth});
+
+  final AuthRepository auth;
 
   @override
   State<LifeBuddyApp> createState() => _LifeBuddyAppState();
 }
 
 class _LifeBuddyAppState extends State<LifeBuddyApp> {
+  
   late final BazaarController _bazaar = BazaarController(
     MockBazaarRepository(),
     beforeFirstLoad: GuildText.preload,
@@ -55,7 +70,7 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
           child: child,
         ),
       ),
-      home: _startTab.isEmpty ? const LoginPage() : const HomeShell(initialTab: _startTab),
+      home: _startTab.isEmpty ? LoginPage(auth: widget.auth) : const HomeShell(initialTab: _startTab),
     );
   }
 }

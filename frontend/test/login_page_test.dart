@@ -1,50 +1,138 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lifebuddy/auth/auth_api.dart';
+import 'package:lifebuddy/auth/auth_repository.dart';
+import 'package:lifebuddy/auth/auth_session.dart';
+import 'package:lifebuddy/auth/session_store.dart';
 import 'package:lifebuddy/main.dart';
 import 'package:lifebuddy/widgets/hand_drawn_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Starts the app and waits out the 1s pause plus the zoom and fade-in intro.
+class _MemoryStore implements SessionStore {
+  AuthSession? _saved;
+
+  @override
+  Future<AuthSession?> read() async => _saved;
+
+  @override
+  Future<void> write(AuthSession session) async {
+    _saved = session;
+  }
+
+  @override
+  Future<void> clear() async {
+    _saved = null;
+  }
+}
+
+/// Starts the app and waits for the intro animation.
 Future<void> pumpLoginPage(WidgetTester tester) async {
-  // A tall screen, so every field and button is visible without scrolling.
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(const LifeBuddyApp());
-  await tester.pump(const Duration(seconds: 1)); // the intro's start delay
-  await tester.pumpAndSettle(); // zoom and fade-in
+  final auth = AuthRepository(
+    api: AuthApi(Dio()),
+    store: _MemoryStore(),
+  );
+
+  await tester.pumpWidget(LifeBuddyApp(auth: auth));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('the app starts on the login page', (tester) async {
+  testWidgets('the app starts on the login page with email and password',
+      (tester) async {
     await pumpLoginPage(tester);
 
-    // Username and password only: the register fields are hidden.
     expect(find.byType(HandDrawnTextField), findsNWidgets(2));
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Username'), findsNothing);
+    expect(find.text('Confirm password'), findsNothing);
+
     expect(find.byType(FilledButton), findsOneWidget);
-    expect(find.text("Don't have an account? Register"), findsOneWidget);
+    expect(find.text('Login'), findsNWidgets(2)); // button and title
+    expect(
+      find.text("Don't have an account? Register"),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('empty fields show validation errors', (tester) async {
+  testWidgets('empty login fields show email and password errors',
+      (tester) async {
     await pumpLoginPage(tester);
 
     await tester.tap(find.byType(FilledButton));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(find.text('Enter your username or email'), findsOneWidget);
+    expect(find.text('Enter your email'), findsOneWidget);
     expect(find.text('Enter your password'), findsOneWidget);
   });
 
-  testWidgets('Register reveals the extra fields and Log in hides them',
+  testWidgets('invalid email shows validation error', (tester) async {
+    await pumpLoginPage(tester);
+
+    await tester.enterText(
+      find.byType(HandDrawnTextField).first,
+      'not-an-email',
+    );
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HandDrawnTextField), findsNWidgets(2));
+  });
+
+  testWidgets('register reveals username and confirm password fields',
       (tester) async {
     await pumpLoginPage(tester);
 
     await tester.tap(find.text("Don't have an account? Register"));
     await tester.pumpAndSettle();
+
     expect(find.byType(HandDrawnTextField), findsNWidgets(4));
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Username'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Confirm password'), findsOneWidget);
+
+    expect(find.text('Create account'), findsNWidgets(2)); // button and title
+  });
+
+  testWidgets('switching back to login hides registration fields',
+      (tester) async {
+    await pumpLoginPage(tester);
+
+    await tester.tap(find.text("Don't have an account? Register"));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Already have an account? Log in'));
     await tester.pumpAndSettle();
+
     expect(find.byType(HandDrawnTextField), findsNWidgets(2));
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Username'), findsNothing);
+    expect(find.text('Confirm password'), findsNothing);
+    expect(find.text('Login'), findsNWidgets(2));
+  });
+
+  testWidgets('switching modes clears previous input', (tester) async {
+    await pumpLoginPage(tester);
+
+    await tester.enterText(
+      find.byType(HandDrawnTextField).first,
+      'test@example.com',
+    );
+
+    await tester.tap(find.text("Don't have an account? Register"));
+    await tester.pumpAndSettle();
+
+    final emailField = tester.widget<HandDrawnTextField>(
+      find.byType(HandDrawnTextField).first,
+    );
+
+    expect(emailField.controller!.text, isEmpty);
   });
 }

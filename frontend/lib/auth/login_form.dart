@@ -11,7 +11,7 @@ class LoginForm extends StatefulWidget {
     required this.onRegister,
   });
 
-  final Future<String?> Function(String identifier, String password) onLogin;
+  final Future<String?> Function(String email, String password) onLogin;
   final Future<String?> Function(String username, String email, String password)
       onRegister;
 
@@ -89,7 +89,7 @@ class _LoginFormState extends State<LoginForm> {
 
     await _run(() => _isRegister
         ? widget.onRegister(username, email, password)
-        : widget.onLogin(username, password));
+        : widget.onLogin(email, password));
   }
 
   @override
@@ -129,40 +129,37 @@ class _LoginFormState extends State<LoginForm> {
                         ),
                         const SizedBox(height: 24),
                         HandDrawnTextField(
-                          controller: _username,
+                          key: ValueKey(registering ? 'register-email' : 'login-email'),
+                          controller: _email,
                           enabled: !_loading,
-                          hint: registering ? 'Username' : 'Username or email',
+                          hint: 'Email',
+                          keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
-                          autofillHints: [
-                            registering
-                                ? AutofillHints.newUsername
-                                : AutofillHints.username,
-                          ],
+                          autofillHints: const [AutofillHints.email],
                           autocorrect: false,
                           enableSuggestions: false,
-                          validator: registering
-                              ? AuthValidators.username
-                              : AuthValidators.identifier,
+                          validator: AuthValidators.email,
                         ),
                         _Reveal(
                           show: registering,
                           child: Padding(
                             padding: const EdgeInsets.only(top: 16),
                             child: HandDrawnTextField(
-                              controller: _email,
+                              key: const ValueKey('register-username'),
+                              controller: _username,
                               enabled: !_loading,
-                              hint: 'Email',
-                              keyboardType: TextInputType.emailAddress,
+                              hint: 'Username',
                               textInputAction: TextInputAction.next,
-                              autofillHints: const [AutofillHints.email],
+                              autofillHints: const [AutofillHints.newUsername],
                               autocorrect: false,
                               enableSuggestions: false,
-                              validator: AuthValidators.email,
+                              validator: AuthValidators.username,
                             ),
                           ),
                         ),
                         const SizedBox(height: 16),
                         HandDrawnTextField(
+                          key: ValueKey(registering ? 'register-password' : 'login-password'),
                           controller: _password,
                           enabled: !_loading,
                           obscureText: _obscure,

@@ -7,8 +7,10 @@ environment:
   sdk: ^3.11.5
 
 dependencies:
+  dio: ^5.11.1
   flutter:
     sdk: flutter
+  flutter_secure_storage: ^11.2.0
   google_fonts: ^9.0.0
   material_ui: ^1.11.1
   speech_to_text: ^7.5.0
