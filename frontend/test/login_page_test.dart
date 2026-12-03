@@ -37,8 +37,10 @@ Future<void> pumpLoginPage(WidgetTester tester) async {
   );
 
   await tester.pumpWidget(LifeBuddyApp(auth: auth));
-  await tester.pump(const Duration(seconds: 1));
-  await tester.pumpAndSettle();
+  await tester.pump(); // the saved-session check finishes
+  await tester.pump(const Duration(milliseconds: 500)); // intro -> login fade
+  await tester.pump(const Duration(seconds: 1)); // the login page's start delay
+  await tester.pumpAndSettle(); // zoom and fade-in
 }
 
 void main() {

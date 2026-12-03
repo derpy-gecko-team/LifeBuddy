@@ -1,5 +1,7 @@
 import 'package:lifebuddy/auth/auth_api.dart';
+import 'package:lifebuddy/auth/auth_gate.dart';
 import 'package:lifebuddy/auth/auth_repository.dart';
+import 'package:lifebuddy/auth/auth_scope.dart';
 import 'package:lifebuddy/auth/session_store.dart';
 import 'package:lifebuddy/core/api_client.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,18 +61,21 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       // Above the root navigator, so every screen (and the login) sees the same Bazaar and guide.
-      builder: (context, child) => BazaarScope(
-        controller: _bazaar,
-        child: ListenableBuilder(
-          listenable: _bazaar,
-          builder: (context, child) => ActiveBuddy(
-            look: BuddyLook.forWare(_bazaar.activeBuddyId),
-            child: child!,
+      builder: (context, child) => AuthScope(
+        auth: widget.auth,
+        child: BazaarScope(
+          controller: _bazaar,
+          child: ListenableBuilder(
+            listenable: _bazaar,
+            builder: (context, child) => ActiveBuddy(
+              look: BuddyLook.forWare(_bazaar.activeBuddyId),
+              child: child!,
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
-      home: _startTab.isEmpty ? LoginPage(auth: widget.auth) : const HomeShell(initialTab: _startTab),
+      home: _startTab.isEmpty ? AuthGate(auth: widget.auth) : const HomeShell(initialTab: _startTab),
     );
   }
 }

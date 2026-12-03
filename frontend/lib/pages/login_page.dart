@@ -113,8 +113,8 @@ class _LoginPageState extends State<LoginPage>
                   child: Padding(
                     padding: const EdgeInsets.all(20.0),
                     child: LoginForm(
-                      onLogin: (email, password) =>_enter(widget.auth.login(email: email, password: password)),
-                      onRegister: (username, email, password) => _enter(widget.auth.register(username: username, email: email, password: password)),
+                      onLogin: (email, password) => widget.auth.login(email: email, password: password),
+                      onRegister: (username, email, password) => widget.auth.register(username: username, email: email, password: password),
                     ),
                   ),
                 ),
