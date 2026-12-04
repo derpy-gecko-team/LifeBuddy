@@ -35,7 +35,14 @@ If your local database gets out of sync, reset it:
 1. Install the [Flutter SDK](https://docs.flutter.dev/get-started/install) and run `flutter doctor` until it is happy
 2. Open the `frontend` folder (or the repo root)
 3. Get dependencies: `flutter pub get` (inside `frontend`)
-4. Start an emulator or connect a device, then run: `flutter run`
+4. Start an emulator or connect a device, then run: `flutter run --dart-define-from-file=.env`
+
+> [!NOTE]
+> Before we need to forward the backend port; this is done in `%LOCALAPPDATA%\Android\Sdk\platform-tools`
+```bash
+adb reverse tcp:8080 tcp:8080
+```
+
 
 ### Troubleshooting
 

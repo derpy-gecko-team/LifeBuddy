@@ -35,4 +35,7 @@ abstract final class AppColors {
   static const stone = Color(0xFF262A27);
   static const stoneLight = Color(0xFF3A3F3A);
   static const torch = Color(0xFFE8892B);
+
+  // --- Night: caption boxes over artwork (use with some transparency) ---
+  static const night = Color(0xFF121212);
 }
