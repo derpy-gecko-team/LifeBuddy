@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lifebuddy/auth/login_form.dart';
 import 'package:lifebuddy/home_shell.dart';
 import 'package:lifebuddy/theme/app_colors.dart';
+import 'package:lifebuddy/theme/app_assets.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.auth});
@@ -16,14 +17,13 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage>
     with SingleTickerProviderStateMixin {
   // --- Tune these by eye ---
-  static const _startDelay = Duration(seconds: 1);
+  static const _startDelay = Duration(microseconds: 10);
   static const _animDuration = Duration(milliseconds: 2400);
   static const _startScale = 1.0;
   static const _endScale = 1.35;
   // Fraction of the animation at which the form becomes visible and tappable.
   static const _formStart = 0.7;
 
-  static const _background = AssetImage('assets/images/login_bg_image.jpeg');
 
   late final AnimationController _controller;
   late final Animation<double> _zoom;
@@ -64,7 +64,7 @@ class _LoginPageState extends State<LoginPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Decode the big background before the zoom starts, so it never pops in.
-    precacheImage(_background, context);
+    precacheImage(AppAssets.loginBackground, context);
   }
 
   @override
@@ -96,7 +96,7 @@ class _LoginPageState extends State<LoginPage>
           ScaleTransition(
             scale: _zoom,
             alignment: Alignment.center, // zoom target point
-            child: Image(image: _background, fit: BoxFit.cover),
+            child: Image(image: AppAssets.loginBackground, fit: BoxFit.cover),
           ),
           SafeArea(
             // Invisible means untappable: ignore touches until it fades in.

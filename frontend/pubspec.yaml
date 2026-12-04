@@ -14,6 +14,7 @@ dependencies:
   google_fonts: ^9.0.0
   material_ui: ^1.11.1
   speech_to_text: ^7.5.0
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -28,6 +29,7 @@ flutter:
     - assets/images/guildhall/
     - assets/images/bazaar/
     - assets/images/buddy/
+    - assets/videos/
 
   fonts:
     - family: MySoul

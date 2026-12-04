@@ -1,17 +1,19 @@
 import 'package:lifebuddy/auth/auth_repository.dart';
 import 'package:lifebuddy/auth/auth_session.dart';
 import 'package:lifebuddy/home_shell.dart';
+import 'package:lifebuddy/intro/intro_page.dart';
 import 'package:lifebuddy/pages/login_page.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The app's front door. What the user sees depends only on the session:
+/// The app's front door. What the user sees depends on two things:
 ///
-///   still checking the saved session -> intro placeholder
-///   no session                       -> login
-///   session                          -> the app
+///   intro not finished, or saved session still being checked -> intro
+///   no session                                               -> login
+///   session                                                  -> the app
 ///
-/// Logging in, logging out (auth.logout()) and an expired token (401) all just
-/// change `auth.session`. Nothing else needs to navigate.
+/// The intro plays once per launch. Logging in, logging out (auth.logout())
+/// and an expired token (401) only change `auth.session`; nothing else needs
+/// to navigate.
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key, required this.auth});
 
@@ -22,7 +24,8 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  bool _restoring = true;
+  bool _sessionChecked = false;
+  bool _introDone = false;
 
   @override
   void initState() {
@@ -33,7 +36,7 @@ class _AuthGateState extends State<AuthGate> {
 
   Future<void> _restore() async {
     await widget.auth.restoreSession();
-    if (mounted) setState(() => _restoring = false);
+    if (mounted) setState(() => _sessionChecked = true);
   }
 
   void _onSessionChanged() {
@@ -55,14 +58,25 @@ class _AuthGateState extends State<AuthGate> {
     return ValueListenableBuilder<AuthSession?>(
       valueListenable: widget.auth.session,
       builder: (context, session, _) {
-        final Widget page = _restoring
-            ? const _IntroPlaceholder(key: ValueKey('intro'))
+        final Widget page = (!_introDone || !_sessionChecked)
+            ? IntroPage(
+                key: const ValueKey('intro'),
+                onFinished: () {
+                  if (mounted) setState(() => _introDone = true);
+                },
+              )
             : session == null
                 ? LoginPage(key: const ValueKey('login'), auth: widget.auth)
                 : const HomeShell(key: ValueKey('home'));
 
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 400),
+          // Only the app fades in. The intro and the login share the same
+          // background, so swapping them needs no transition at all.
+          transitionBuilder: (child, animation) =>
+              child.key == const ValueKey('home')
+                  ? FadeTransition(opacity: animation, child: child)
+                  : child,
           layoutBuilder: (current, previous) => Stack(
             fit: StackFit.expand,
             children: [...previous, if (current != null) current],
@@ -71,15 +85,5 @@ class _AuthGateState extends State<AuthGate> {
         );
       },
     );
-  }
-}
-
-/// Stand-in for the animated intro. Shown while the saved session is checked.
-class _IntroPlaceholder extends StatelessWidget {
-  const _IntroPlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: Text('<animated intro>')));
   }
 }

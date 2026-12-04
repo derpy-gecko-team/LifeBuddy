@@ -4,9 +4,9 @@ import 'package:lifebuddy/auth/auth_repository.dart';
 import 'package:lifebuddy/auth/auth_scope.dart';
 import 'package:lifebuddy/auth/session_store.dart';
 import 'package:lifebuddy/core/api_client.dart';
+import 'package:lifebuddy/intro/intro_video.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lifebuddy/home_shell.dart';
-import 'package:lifebuddy/pages/login_page.dart';
 import 'package:lifebuddy/theme/app_theme.dart';
 
 import 'bazaar/data/mock_bazaar_repository.dart';
@@ -16,6 +16,10 @@ import 'guildhall/theme/guild_theme.dart';
 import 'pages/bazaar_page.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Load the intro video before the first frame, so it is ready when the intro appears.
+  IntroVideo.preload();
+  
   late final AuthRepository auth;
   final dio = createDio(
     readToken: () async => auth.token,
