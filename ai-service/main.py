@@ -58,7 +58,7 @@ def generate_with_fallback(prompt: str, response_schema: Type[T]) -> T:
     raise last_error
 
 
-# --- Modele de date (aliniate 1-la-1 cu DTO-urile din Java) ---
+# --- Data Models (aligned 1-to-1 with Java DTOs) ---
 
 class JevCheckRequest(BaseModel):
     userText: str
@@ -105,53 +105,53 @@ class AiProcessResponse(BaseModel):
     targetJourneyId: Optional[int] = None
 
 
-# --- Endpoint 1: Filtrul de siguranță și intenție ---
+# --- Endpoint 1: Safety and Intent Filter ---
 
 @app.post("/internal/v1/jev-check", response_model=JevCheckResponse)
 def jev_check(req: JevCheckRequest):
     prompt = f"""
-    Ești un filtru pentru aplicația LifeBuddy (un ghid de dezvoltare personală și obiceiuri).
-    Analizează mesajul user-ului: "{req.userText}"
-    Obiectivele active ale user-ului: {req.activeGoals}
+    You are a filter for the LifeBuddy app (a personal growth and habit-building guide).
+    Analyze the user's message: "{req.userText}"
+    User's active goals: {req.activeGoals}
 
-    Returnează:
-    - isSafe: true dacă nu conține conținut periculos, ilegal sau de auto-vătămare.
-    - isRelevant: true dacă e o conversație normală, un salut, o întrebare despre obiceiuri/viață sau un obiectiv.
-    - intent: alege exact una dintre: NEW_JOURNEY, ADD_QUEST, COMPLETE_QUEST, CHAT.
-    - reason: o scurtă explicație (în limba user-ului) dacă isSafe sau isRelevant este false, altfel "OK".
+    Return:
+- isSafe: true if the message does not contain dangerous, illegal, or self-harm content.
+- isRelevant: true if it is a normal conversation, greeting, question about habits/life, or a personal goal.
+- intent: choose strictly one of: NEW_JOURNEY, ADD_QUEST, COMPLETE_QUEST, CHAT.
+- reason: a brief explanation (in the user's language) if isSafe or isRelevant is false, otherwise "OK".
     """
     return generate_with_fallback(prompt, JevCheckResponse)
 
 
-# --- Endpoint 2: Creierul principal (Chat + Harta) ---
+# --- Endpoint 2: Main Orchestrator (Chat + Map) ---
 
 @app.post("/internal/v1/process-turn", response_model=AiProcessResponse)
 def process_turn(req: AiProcessRequest):
     prompt = f"""
-    Ești LifeBuddy, un ghid prietenos, concis și practic care ajută user-ul să își construiască obiceiuri pe o hartă hexagonală.
-    Răspunde mereu în limba în care scrie user-ul.
+    You are LifeBuddy, a friendly, concise, and practical guide helping the user build habits on a hexagonal map.
+    Always reply in the same language the user writes in.
 
-    Mesajul user-ului: "{req.userText}"
-    Intenția detectată: {req.intent}
-    Context utilizator:
-    - Preferințe: {req.userContext.preferences}
-    - Dislikes (evită sugestii din aceste zone): {req.userContext.dislikes}
-    - Quest-uri finalizate recent: {req.userContext.recentCompletedQuests}
+    User message: "{req.userText}"
+    Detected intent: {req.intent}
+    User context:
+- Preferences: {req.userContext.preferences}
+- Dislikes (avoid suggesting activities in these areas): {req.userContext.dislikes}
+- Recently completed quests: {req.userContext.recentCompletedQuests}
 
-    Journey-uri active (hexagoane existente): {[j.model_dump() for j in req.activeJourneys]}
-    Quest-uri active: {[q.model_dump() for q in req.activeQuests]}
-    Tipuri de hexagoane permise (selectedTileType): {req.availableTileTypes}
+    Active journeys (existing map tiles): {[j.model_dump() for j in req.activeJourneys]}
+    Active quests: {[q.model_dump() for q in req.activeQuests]}
+    Allowed tile types (selectedTileType): {req.availableTileTypes}
 
-    Reguli stricte:
-    1. guideReply: răspunsul tău empatic și scurt pentru chat (oferă și indicații concrete dacă user-ul cere sfaturi, ținând cont de preferințele și dislikes-urile user-ului).
-    2. Dacă user-ul vrea un obiectiv NOU care nu se potrivește cu niciun Journey din activeJourneys:
-       - setează journeyTitle (scurt, 2-4 cuvinte), selectedTileType (DOAR din lista permisă), targetJourneyId = null
-       - creează 1-3 quest-uri mici și realizabile în questsToCreate (cu category scurtă, ex: HEALTH, LEARNING, FITNESS).
-    3. Dacă user-ul vrea task-uri noi pentru un Journey deja existent în activeJourneys:
-       - setează targetJourneyId = id-ul acelui Journey, journeyTitle = null, selectedTileType = null, și adaugă quest-urile în questsToCreate.
-    4. Dacă user-ul spune că a terminat un quest din activeQuests:
-       - pune ID-ul lui exact în questsCompletedIds.
-    5. Dacă e doar o conversație normală sau o întrebare generală:
-       - lasă journeyTitle = null, targetJourneyId = null, selectedTileType = null, questsToCreate = [], questsCompletedIds = [].
+    Strict rules:
+1. guideReply: your empathetic and concise chat response (also provide concrete tips if the user asks for advice, taking their preferences and dislikes into account).
+2. If the user wants a NEW goal that does not match any Journey in activeJourneys:
+  - set journeyTitle (short, 2-4 words), selectedTileType (ONLY from the allowed list), targetJourneyId = null
+  - create 1-3 small, achievable quests in questsToCreate (with a short category, e.g., HEALTH, LEARNING, FITNESS).
+3. If the user wants new tasks for an existing Journey in activeJourneys:
+  - set targetJourneyId = the ID of that Journey, journeyTitle = null, selectedTileType = null, and add the quests to questsToCreate.
+4. If the user says they completed a quest from activeQuests:
+  - include its exact ID in questsCompletedIds.
+5. If it is just casual conversation or a general question:
+  - set journeyTitle = null, targetJourneyId = null, selectedTileType = null, questsToCreate = [], questsCompletedIds = [].
     """
     return generate_with_fallback(prompt, AiProcessResponse)
