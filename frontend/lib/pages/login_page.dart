@@ -1,7 +1,6 @@
 import 'package:lifebuddy/auth/auth_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lifebuddy/auth/login_form.dart';
-import 'package:lifebuddy/home_shell.dart';
 import 'package:lifebuddy/theme/app_colors.dart';
 import 'package:lifebuddy/theme/app_assets.dart';
 
@@ -71,16 +70,6 @@ class _LoginPageState extends State<LoginPage>
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  Future<String?> _enter(Future<String?> attempt) async {
-    final error = await attempt;
-    if (error == null && mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeShell()),
-      );
-    }
-    return error;
   }
 
   @override
