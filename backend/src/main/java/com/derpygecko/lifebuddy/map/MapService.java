@@ -23,8 +23,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class MapService implements QuestGateway {
 
-    static final String ACTIVE = "ACTIVE";
-    static final String COMPLETED = "COMPLETED";
+    static final String ACTIVE = "OPEN";
+    static final String COMPLETED = "FULFILLED";
     static final String DEFAULT_TILE_TYPE = "GENERAL";
 
     private static final int[][] HEX_DIRECTIONS = {
