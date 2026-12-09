@@ -43,14 +43,41 @@ class MapServiceTest {
     @Test
     void completesOnlyTheUsersOwnQuests() {
         Quest own = activeQuest(5L);
+        own.setStatus(MapService.QUEST_SWORN);
         when(quests.findByIdAndJourneyUserId(5L, 1L)).thenReturn(Optional.of(own));
         when(quests.findByIdAndJourneyUserId(99L, 1L)).thenReturn(Optional.empty());
 
         AppliedChanges changes = service.applyAiResult(1L,
                 new AiProcessResponse("ok", null, List.of(5L, 99L), null, null, null));
 
-        assertThat(own.getStatus()).isEqualTo(MapService.COMPLETED);
+        assertThat(own.getStatus()).isEqualTo(MapService.QUEST_FULFILLED);
         assertThat(changes.updatedQuests()).extracting(QuestSummary::id).containsExactly(5L);
+    }
+
+    @Test
+    void activeJourneysIncludesJourneysWithActiveStatus() {
+        Journey journey = new Journey();
+        journey.setId(3L);
+        journey.setTitle("Journey");
+        journey.setStatus(MapService.JOURNEY_ACTIVE);
+        when(journeys.findByUserId(1L)).thenReturn(List.of(journey));
+
+        assertThat(service.activeJourneys(1L))
+                .extracting("id")
+                .containsExactly(3L);
+    }
+
+    @Test
+    void activeQuestsIncludesOpenAndSwornQuests() {
+        Quest open = activeQuest(5L);
+        Quest sworn = activeQuest(6L);
+        sworn.setStatus(MapService.QUEST_SWORN);
+        when(quests.findByJourneyUserIdAndStatusIn(1L, MapService.QUEST_IN_PROGRESS))
+                .thenReturn(List.of(open, sworn));
+
+        assertThat(service.activeQuests(1L))
+                .extracting("id")
+                .containsExactly(5L, 6L);
     }
 
     @Test

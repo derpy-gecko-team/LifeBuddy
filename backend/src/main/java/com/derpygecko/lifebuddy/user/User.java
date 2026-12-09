@@ -31,9 +31,6 @@ public class User {
     private Timestamp createdAt;
 
     @Column(nullable = false)
-    private int level = 1;
-
-    @Column(nullable = false)
     private int xp;
 
     @Column(nullable = false)

@@ -16,15 +16,13 @@ public class MapDtos {
             int completedQuests
     ) {}
 
-    public record QuestDto(
-            Long id,
-            String title,
-            String category,
-            String status,
-            Instant startedAt,
-            Instant completedAt,
-            Long durationMinutes
-    ) {}
+    public record QuestDto(Long id, Long journeyId, String title, String flavor,
+                           String description, String icon, int xp, int peril,
+                           String status, List<TrialDto> trials, Instant deadline,
+                           boolean isBoss, String titleReward, String sealedReason,
+                           Long prerequisiteId) {}
+
+    public record TrialDto(Long id, String title, boolean done) {}
 
     public record JourneyDetailDto(
             Long id,
