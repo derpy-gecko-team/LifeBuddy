@@ -8,6 +8,10 @@ import 'package:lifebuddy/intro/intro_video.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lifebuddy/home_shell.dart';
 import 'package:lifebuddy/theme/app_theme.dart';
+import 'package:lifebuddy/map/data/map_repository.dart';
+import 'package:lifebuddy/map/state/map_controller.dart';
+import 'package:lifebuddy/map/data/mock_map_repository.dart';
+import 'package:lifebuddy/map/state/map_scope.dart';
 
 import 'bazaar/data/mock_bazaar_repository.dart';
 import 'bazaar/state/bazaar_controller.dart';
@@ -19,6 +23,8 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // Load the intro video before the first frame, so it is ready when the intro appears.
   IntroVideo.preload();
+
+  const useMockMap = bool.fromEnvironment('MOCK_MAP');
   
   late final AuthRepository auth;
   final dio = createDio(
@@ -26,20 +32,25 @@ void main() {
     onUnauthorized: () => auth.logout(),
   );
   auth = AuthRepository(api: AuthApi(dio), store: SecureSessionStore());
-  runApp(LifeBuddyApp(auth: auth));
+  runApp(LifeBuddyApp(
+    auth: auth,
+    mapRepository: useMockMap ? MockMapRepository() : ApiMapRepository(dio),
+  ));
 }
   
 /// Developer shortcut: skip the login and open straight on one tab.
 ///
 ///     flutter run --dart-define=START_TAB=buddy
+///     flutter run --dart-define-from-file=.env --dart-define=MOCK_MAP=true --dart-define=START_TAB=buddy
 ///
 /// Empty unless that flag is passed, so a normal build still starts at the login.
 const _startTab = String.fromEnvironment('START_TAB');
 
 class LifeBuddyApp extends StatefulWidget {
-  const LifeBuddyApp({super.key, required this.auth});
+  const LifeBuddyApp({super.key, required this.auth, required this.mapRepository});
 
   final AuthRepository auth;
+  final MapRepository mapRepository;
 
   @override
   State<LifeBuddyApp> createState() => _LifeBuddyAppState();
@@ -52,9 +63,15 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
     beforeFirstLoad: GuildText.preload,
   )..load();
 
+  late final MapController _map = MapController(
+    widget.mapRepository,
+    session: widget.auth.session,
+  );
+
   @override
   void dispose() {
     _bazaar.dispose();
+    _map.dispose();
     super.dispose();
   }
 
@@ -67,15 +84,18 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
       // Above the root navigator, so every screen (and the login) sees the same Bazaar and guide.
       builder: (context, child) => AuthScope(
         auth: widget.auth,
-        child: BazaarScope(
-          controller: _bazaar,
-          child: ListenableBuilder(
-            listenable: _bazaar,
-            builder: (context, child) => ActiveBuddy(
-              look: BuddyLook.forWare(_bazaar.activeBuddyId),
-              child: child!,
+        child: MapScope(
+          controller: _map, 
+          child: BazaarScope(
+            controller: _bazaar,
+            child: ListenableBuilder(
+              listenable: _bazaar,
+              builder: (context, child) => ActiveBuddy(
+                look: BuddyLook.forWare(_bazaar.activeBuddyId),
+                child: child!,
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       ),
