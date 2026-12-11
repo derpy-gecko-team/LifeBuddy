@@ -1,11 +1,16 @@
 package com.derpygecko.lifebuddy.map;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface QuestRepository extends JpaRepository<Quest, Long> {
-    List<Quest> findByJourneyUserIdAndStatus(Long userId, String status);
-
     Optional<Quest> findByIdAndJourneyUserId(Long id, Long userId);
+
+    List<Quest> findByJourneyUserIdAndStatusIn(Long userId, Collection<String> statuses);
+
+    long countByJourneyUserIdAndStartedAtAfter(Long userId, Instant since);
 }

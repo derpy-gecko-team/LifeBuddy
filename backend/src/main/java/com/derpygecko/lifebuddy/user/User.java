@@ -30,6 +30,12 @@ public class User {
     @Column(name="created_at", nullable=false, updatable=false)
     private Timestamp createdAt;
 
+    @Column(nullable = false)
+    private int xp;
+
+    @Column(nullable = false)
+    private int coins;
+
     public User(String username, String email, String passwordHash) {
         this.username = username;
         this.email = email;

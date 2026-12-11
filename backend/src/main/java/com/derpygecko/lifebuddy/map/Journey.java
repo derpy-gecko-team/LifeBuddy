@@ -42,6 +42,13 @@ public class Journey {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    private String emblem;
+
+    private String quote;
+
+    @Column(name = "bounty_xp", nullable = false)
+    private int bountyXp;
+
     @OneToMany(mappedBy = "journey", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Quest> quests = new ArrayList<>();
 }

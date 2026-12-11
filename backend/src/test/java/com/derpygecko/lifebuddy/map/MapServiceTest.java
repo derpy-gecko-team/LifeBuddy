@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,14 +44,41 @@ class MapServiceTest {
     @Test
     void completesOnlyTheUsersOwnQuests() {
         Quest own = activeQuest(5L);
+        own.setStatus(MapService.QUEST_SWORN);
         when(quests.findByIdAndJourneyUserId(5L, 1L)).thenReturn(Optional.of(own));
         when(quests.findByIdAndJourneyUserId(99L, 1L)).thenReturn(Optional.empty());
 
         AppliedChanges changes = service.applyAiResult(1L,
                 new AiProcessResponse("ok", null, List.of(5L, 99L), null, null, null));
 
-        assertThat(own.getStatus()).isEqualTo(MapService.COMPLETED);
+        assertThat(own.getStatus()).isEqualTo(MapService.QUEST_FULFILLED);
         assertThat(changes.updatedQuests()).extracting(QuestSummary::id).containsExactly(5L);
+    }
+
+    @Test
+    void activeJourneysIncludesJourneysWithActiveStatus() {
+        Journey journey = new Journey();
+        journey.setId(3L);
+        journey.setTitle("Journey");
+        journey.setStatus(MapService.JOURNEY_ACTIVE);
+        when(journeys.findByUserId(1L)).thenReturn(List.of(journey));
+
+        assertThat(service.activeJourneys(1L))
+                .extracting("id")
+                .containsExactly(3L);
+    }
+
+    @Test
+    void activeQuestsIncludesOpenAndSwornQuests() {
+        Quest open = activeQuest(5L);
+        Quest sworn = activeQuest(6L);
+        sworn.setStatus(MapService.QUEST_SWORN);
+        when(quests.findByJourneyUserIdAndStatusIn(1L, MapService.QUEST_IN_PROGRESS))
+                .thenReturn(List.of(open, sworn));
+
+        assertThat(service.activeQuests(1L))
+                .extracting("id")
+                .containsExactly(5L, 6L);
     }
 
     @Test
@@ -84,5 +112,37 @@ class MapServiceTest {
 
         assertThatThrownBy(() -> service.getJourneyDetails(1L, 7L))
                 .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void journeyDetailsIncludeQuestTrackingFields() {
+        Instant startedAt = Instant.parse("2026-01-01T10:00:00Z");
+        Instant completedAt = Instant.parse("2026-01-01T11:30:00Z");
+
+        Journey journey = new Journey();
+        journey.setId(7L);
+        journey.setTitle("Fitness");
+        journey.setTileType("FITNESS");
+        journey.setStatus("ACTIVE");
+
+        Quest quest = activeQuest(5L);
+        quest.setJourney(journey);
+        quest.setCategory("FITNESS");
+        quest.setStartedAt(startedAt);
+        quest.setCompletedAt(completedAt);
+        quest.setStatus("FULFILLED");
+        quest.setBoss(true);
+        journey.setQuests(List.of(quest));
+
+        when(journeys.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(journey));
+
+        MapDtos.JourneyDetailDto result = service.getJourneyDetails(1L, 7L);
+        MapDtos.QuestDto mapped = result.completedQuests().get(0);
+
+        assertThat(mapped.category()).isEqualTo("FITNESS");
+        assertThat(mapped.startedAt()).isEqualTo(startedAt);
+        assertThat(mapped.completedAt()).isEqualTo(completedAt);
+        assertThat(mapped.durationMinutes()).isEqualTo(90L);
+        assertThat(mapped.isBoss()).isTrue();
     }
 }
