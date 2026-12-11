@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -111,5 +112,37 @@ class MapServiceTest {
 
         assertThatThrownBy(() -> service.getJourneyDetails(1L, 7L))
                 .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void journeyDetailsIncludeQuestTrackingFields() {
+        Instant startedAt = Instant.parse("2026-01-01T10:00:00Z");
+        Instant completedAt = Instant.parse("2026-01-01T11:30:00Z");
+
+        Journey journey = new Journey();
+        journey.setId(7L);
+        journey.setTitle("Fitness");
+        journey.setTileType("FITNESS");
+        journey.setStatus("ACTIVE");
+
+        Quest quest = activeQuest(5L);
+        quest.setJourney(journey);
+        quest.setCategory("FITNESS");
+        quest.setStartedAt(startedAt);
+        quest.setCompletedAt(completedAt);
+        quest.setStatus("FULFILLED");
+        quest.setBoss(true);
+        journey.setQuests(List.of(quest));
+
+        when(journeys.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(journey));
+
+        MapDtos.JourneyDetailDto result = service.getJourneyDetails(1L, 7L);
+        MapDtos.QuestDto mapped = result.completedQuests().get(0);
+
+        assertThat(mapped.category()).isEqualTo("FITNESS");
+        assertThat(mapped.startedAt()).isEqualTo(startedAt);
+        assertThat(mapped.completedAt()).isEqualTo(completedAt);
+        assertThat(mapped.durationMinutes()).isEqualTo(90L);
+        assertThat(mapped.isBoss()).isTrue();
     }
 }

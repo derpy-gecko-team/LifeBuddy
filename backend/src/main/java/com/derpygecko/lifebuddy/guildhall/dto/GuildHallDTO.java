@@ -1,4 +1,4 @@
-package com.derpygecko.lifebuddy.guildHall.dto;
+package com.derpygecko.lifebuddy.guildhall.dto;
 
 import java.util.List;
 

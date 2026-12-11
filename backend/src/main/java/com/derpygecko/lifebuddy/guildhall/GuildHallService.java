@@ -1,10 +1,10 @@
-package com.derpygecko.lifebuddy.guildHall;
+package com.derpygecko.lifebuddy.guildhall;
 
-import com.derpygecko.lifebuddy.guildHall.dto.GuildHallDTO;
-import com.derpygecko.lifebuddy.guildHall.dto.GuildHallJourneyDTO;
-import com.derpygecko.lifebuddy.guildHall.dto.GuildHallQuestDTO;
-import com.derpygecko.lifebuddy.guildHall.dto.GuildHallTrialDTO;
-import com.derpygecko.lifebuddy.guildHall.dto.HeroProgressDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.GuildHallDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.GuildHallJourneyDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.GuildHallQuestDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.GuildHallTrialDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.HeroProgressDTO;
 import com.derpygecko.lifebuddy.map.Journey;
 import com.derpygecko.lifebuddy.map.JourneyRepository;
 import com.derpygecko.lifebuddy.map.Quest;

@@ -1,4 +1,6 @@
-package com.derpygecko.lifebuddy.guildHall.dto;
+package com.derpygecko.lifebuddy.guildhall.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.Instant;
 import java.util.List;
@@ -15,7 +17,7 @@ public record GuildHallQuestDTO(
         String status,
         List<GuildHallTrialDTO> trials,
         Instant deadline,
-        boolean isBoss,
+        @JsonProperty("isBoss") boolean isBoss,
         String titleReward,
         String sealedReason,
         Long prerequisiteId

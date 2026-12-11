@@ -1,6 +1,6 @@
-package com.derpygecko.lifebuddy.guildHall;
+package com.derpygecko.lifebuddy.guildhall;
 
-import com.derpygecko.lifebuddy.guildHall.dto.HeroProgressDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.HeroProgressDTO;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

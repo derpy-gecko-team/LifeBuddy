@@ -1,6 +1,6 @@
-package com.derpygecko.lifebuddy.guildHall;
+package com.derpygecko.lifebuddy.guildhall;
 
-import com.derpygecko.lifebuddy.guildHall.dto.GuildHallDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.GuildHallDTO;
 import com.derpygecko.lifebuddy.map.Journey;
 import com.derpygecko.lifebuddy.map.JourneyRepository;
 import com.derpygecko.lifebuddy.map.Quest;

@@ -1,6 +1,6 @@
-package com.derpygecko.lifebuddy.guildHall;
+package com.derpygecko.lifebuddy.guildhall;
 
-import com.derpygecko.lifebuddy.guildHall.dto.GuildHallDTO;
+import com.derpygecko.lifebuddy.guildhall.dto.GuildHallDTO;
 import com.derpygecko.lifebuddy.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
