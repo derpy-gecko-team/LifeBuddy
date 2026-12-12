@@ -10,9 +10,9 @@ import java.util.Optional;
 public interface QuestRepository extends JpaRepository<Quest, Long> {
     Optional<Quest> findByIdAndJourneyUserId(Long id, Long userId);
 
-    List<Quest> findByJourneyUserIdAndStatusIn(Long userId, Collection<String> statuses);
+    List<Quest> findByJourneyUserIdAndStatusIn(Long userId, Collection<QuestStatus> statuses);
 
     long countByJourneyUserIdAndStartedAtAfter(Long userId, Instant since);
 
-    List<Quest> findByPrerequisiteIdAndStatus(Long prerequisiteId, String status);
+    List<Quest> findByPrerequisiteIdAndStatus(Long prerequisiteId, QuestStatus status);
 }

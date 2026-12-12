@@ -5,19 +5,20 @@ import com.derpygecko.lifebuddy.map.Journey;
 import com.derpygecko.lifebuddy.map.JourneyRepository;
 import com.derpygecko.lifebuddy.map.Quest;
 import com.derpygecko.lifebuddy.map.QuestRepository;
+import com.derpygecko.lifebuddy.map.QuestStatus;
 import com.derpygecko.lifebuddy.map.QuestTrial;
 import com.derpygecko.lifebuddy.user.User;
 import com.derpygecko.lifebuddy.user.UserService;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
-import java.util.ArrayList;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -29,6 +30,26 @@ class GuildHallServiceTest {
     private final QuestRepository questRepository = mock(QuestRepository.class);
     private final GuildHallService service =
             new GuildHallService(userService, journeyRepository, questRepository);
+
+    private final User hero = new User();
+
+    @BeforeEach
+    void stubHero() {
+        when(userService.findById(1L)).thenReturn(Optional.of(hero));
+    }
+
+    private Quest questWithStatus(long id, QuestStatus status) {
+        Journey journey = new Journey();
+        journey.setId(2L);
+        Quest quest = new Quest();
+        quest.setId(id);
+        quest.setTitle("Quest " + id);
+        quest.setStatus(status);
+        quest.setJourney(journey);
+        journey.setQuests(new ArrayList<>(List.of(quest)));
+        when(questRepository.findByIdAndJourneyUserId(id, 1L)).thenReturn(Optional.of(quest));
+        return quest;
+    }
 
     @Test
     void returnsHeroProgressAndEmptyJourneys() {
@@ -63,13 +84,13 @@ class GuildHallServiceTest {
         Quest prerequisite = new Quest();
         prerequisite.setId(3L);
         prerequisite.setTitle("Pack your bag");
-        prerequisite.setStatus("OPEN");
+        prerequisite.setStatus(QuestStatus.OPEN);
 
         Quest quest = new Quest();
         quest.setId(4L);
         quest.setJourney(journey);
         quest.setTitle("Go to the gym");
-        quest.setStatus("SEALED");
+        quest.setStatus(QuestStatus.SEALED);
         quest.setPrerequisite(prerequisite);
 
         QuestTrial trial = new QuestTrial();
@@ -100,39 +121,18 @@ class GuildHallServiceTest {
                 });
     }
 
-
-    private final User hero = new User();
-
-    @BeforeEach
-    void stubHero() {
-        when(userService.findById(1L)).thenReturn(Optional.of(hero));
-    }
-
-    private Quest questWithStatus(long id, String status) {
-        Journey journey = new Journey();
-        journey.setId(2L);
-        Quest quest = new Quest();
-        quest.setId(id);
-        quest.setTitle("Quest " + id);
-        quest.setStatus(status);
-        quest.setJourney(journey);
-        journey.setQuests(new ArrayList<>(List.of(quest)));
-        when(questRepository.findByIdAndJourneyUserId(id, 1L)).thenReturn(Optional.of(quest));
-        return quest;
-    }
-
     @Test
     void swearOathTurnsAnOpenQuestIntoSworn() {
-        Quest quest = questWithStatus(4L, GuildHallService.OPEN);
+        Quest quest = questWithStatus(4L, QuestStatus.OPEN);
 
         service.swearOath(1L, 4L);
 
-        assertThat(quest.getStatus()).isEqualTo(GuildHallService.SWORN);
+        assertThat(quest.getStatus()).isEqualTo(QuestStatus.SWORN);
     }
 
     @Test
     void swearOathRejectsAQuestThatIsNotOpen() {
-        questWithStatus(4L, GuildHallService.SWORN);
+        questWithStatus(4L, QuestStatus.SWORN);
 
         assertThatThrownBy(() -> service.swearOath(1L, 4L))
                 .hasMessageContaining("Only open quests can be sworn.");
@@ -141,17 +141,17 @@ class GuildHallServiceTest {
     @Test
     void abandonOathCostsXpButNeverBelowZero() {
         hero.setXp(5);
-        Quest quest = questWithStatus(4L, GuildHallService.SWORN);
+        Quest quest = questWithStatus(4L, QuestStatus.SWORN);
 
         service.abandonOath(1L, 4L);
 
-        assertThat(quest.getStatus()).isEqualTo(GuildHallService.OPEN);
+        assertThat(quest.getStatus()).isEqualTo(QuestStatus.OPEN);
         assertThat(hero.getXp()).isZero();
     }
 
     @Test
     void trialsNeedASwornQuest() {
-        questWithStatus(4L, GuildHallService.OPEN);
+        questWithStatus(4L, QuestStatus.OPEN);
 
         assertThatThrownBy(() -> service.setTrialDone(1L, 4L, 5L, true))
                 .hasMessageContaining("Swear the oath before attempting its trials.");
@@ -159,7 +159,7 @@ class GuildHallServiceTest {
 
     @Test
     void claimNeedsEveryTrialDone() {
-        Quest quest = questWithStatus(4L, GuildHallService.SWORN);
+        Quest quest = questWithStatus(4L, QuestStatus.SWORN);
         QuestTrial trial = new QuestTrial();
         trial.setId(5L);
         quest.setTrials(List.of(trial));
@@ -170,19 +170,19 @@ class GuildHallServiceTest {
 
     @Test
     void claimFulfilsTheQuestPaysXpAndJourneyBountyAndUnsealsDependents() {
-        Quest quest = questWithStatus(4L, GuildHallService.SWORN);
+        Quest quest = questWithStatus(4L, QuestStatus.SWORN);
         quest.setXp(40);
         quest.getJourney().setBountyXp(100);
         Quest dependent = new Quest();
-        dependent.setStatus(GuildHallService.SEALED);
-        when(questRepository.findByPrerequisiteIdAndStatus(4L, GuildHallService.SEALED))
+        dependent.setStatus(QuestStatus.SEALED);
+        when(questRepository.findByPrerequisiteIdAndStatus(4L, QuestStatus.SEALED))
                 .thenReturn(List.of(dependent));
 
         service.claimBounty(1L, 4L);
 
-        assertThat(quest.getStatus()).isEqualTo(GuildHallService.FULFILLED);
+        assertThat(quest.getStatus()).isEqualTo(QuestStatus.FULFILLED);
         assertThat(quest.getCompletedAt()).isNotNull();
-        assertThat(dependent.getStatus()).isEqualTo(GuildHallService.OPEN);
+        assertThat(dependent.getStatus()).isEqualTo(QuestStatus.OPEN);
         assertThat(hero.getXp()).isEqualTo(140);
     }
 }

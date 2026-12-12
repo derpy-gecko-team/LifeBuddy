@@ -9,6 +9,7 @@ import com.derpygecko.lifebuddy.map.Journey;
 import com.derpygecko.lifebuddy.map.JourneyRepository;
 import com.derpygecko.lifebuddy.map.Quest;
 import com.derpygecko.lifebuddy.map.QuestRepository;
+import com.derpygecko.lifebuddy.map.QuestStatus;
 import com.derpygecko.lifebuddy.map.QuestTrial;
 import com.derpygecko.lifebuddy.user.User;
 import com.derpygecko.lifebuddy.user.UserService;
@@ -23,13 +24,11 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 
+import static com.derpygecko.lifebuddy.map.QuestStatus.*;
+
 @Service
 @Transactional(readOnly = true)
 public class GuildHallService {
-    static final String OPEN = "OPEN";
-    static final String SWORN = "SWORN";
-    static final String SEALED = "SEALED";
-    static final String FULFILLED = "FULFILLED";
     static final int ABANDON_COST = 10;
     private static final ZoneId GUILD_HALL_ZONE = ZoneId.of("Europe/Bucharest");
 
@@ -118,7 +117,7 @@ public class GuildHallService {
 
         Journey journey = quest.getJourney();
         boolean journeyComplete = journey.getQuests().stream()
-                .allMatch(q -> FULFILLED.equals(q.getStatus()));
+                .allMatch(q -> q.getStatus() == FULFILLED);
         if (journeyComplete) {
             reward += journey.getBountyXp();
         }
@@ -138,8 +137,8 @@ public class GuildHallService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quest not found"));
     }
 
-    private static void requireStatus(Quest quest, String expected, String message) {
-        if (!expected.equals(quest.getStatus())) {
+    private static void requireStatus(Quest quest, QuestStatus expected, String message) {
+        if (quest.getStatus() != expected) {
             throw conflict(message);
         }
     }
@@ -171,7 +170,7 @@ public class GuildHallService {
 
         Quest prerequisite = quest.getPrerequisite();
         String sealedReason = prerequisite != null
-                && !FULFILLED.equalsIgnoreCase(prerequisite.getStatus())
+                && prerequisite.getStatus() != FULFILLED
                 ? "Finish \"" + prerequisite.getTitle() + "\" first"
                 : null;
 
@@ -184,7 +183,7 @@ public class GuildHallService {
                 quest.getIcon(),
                 quest.getXp(),
                 quest.getPeril(),
-                quest.getStatus().toLowerCase(Locale.ROOT),
+                quest.getStatus().name().toLowerCase(Locale.ROOT),
                 trials,
                 quest.getDeadline(),
                 quest.isBoss(),
