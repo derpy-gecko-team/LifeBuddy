@@ -20,7 +20,6 @@ class AuthGate extends StatefulWidget {
 
   final AuthRepository auth;
 
-  /// Handed to the app once logged in; see [HomeShell.quests].
   final QuestRepository? quests;
 
   @override

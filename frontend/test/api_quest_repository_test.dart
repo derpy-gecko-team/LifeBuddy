@@ -10,7 +10,6 @@ import 'package:lifebuddy/guildhall/data/models.dart';
 import 'package:lifebuddy/guildhall/data/quest_repository.dart';
 import 'package:lifebuddy/guildhall/theme/guild_assets.dart';
 
-/// A GuildHallDTO as GuildHallService writes it.
 Map<String, dynamic> hallJson({String status = 'sworn', bool trialDone = false}) => {
       'hero': {'rankTitle': 'Novice', 'level': 2, 'xp': 40, 'xpToNext': 200, 'coins': 15},
       'newToday': 1,
@@ -64,7 +63,6 @@ Map<String, dynamic> hallJson({String status = 'sworn', bool trialDone = false})
       ],
     };
 
-/// Answers every request with [respond] and remembers what was asked.
 class FakeServer implements HttpClientAdapter {
   FakeServer(this.respond);
 

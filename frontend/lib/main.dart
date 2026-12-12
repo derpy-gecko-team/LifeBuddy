@@ -43,8 +43,6 @@ class LifeBuddyApp extends StatefulWidget {
 
   final AuthRepository auth;
 
-  /// The Guild Hall's quests. The server's in the real app; left out (tests,
-  /// the START_TAB shortcut, which has no login) the hall uses its mock.
   final QuestRepository? quests;
 
   @override

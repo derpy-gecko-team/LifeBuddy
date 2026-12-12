@@ -28,15 +28,9 @@ abstract final class GuildAssets {
   static const questSword = '$_dir/quest_sword.png';
   static const bossDragon = '$_dir/boss_dragon.png';
 
-  /// The picture for a quest's `icon` as the server names it. Accepts the
-  /// short name (`boot`), the file name (`quest_boot.png`) or the full asset
-  /// path. Unknown or missing names get a scroll, or the dragon for a boss,
-  /// so a notice never shows a broken image.
   static String questIcon(String? name, {bool isBoss = false}) =>
       _questIcons[_key(name, 'quest_')] ?? (isBoss ? bossDragon : questScroll);
 
-  /// The emblem for a journey's `emblem` as the server names it, read the
-  /// same way as [questIcon]. Unknown or missing names get the rank shield.
   static String journeyEmblem(String? name) =>
       _emblems[_key(name, 'journey_')] ?? rankShield;
 
@@ -58,7 +52,6 @@ abstract final class GuildAssets {
     'clean_hearth': rankShield,
   };
 
-  /// `assets/images/guildhall/quest_boot.png`, `quest_boot`, `Boot` -> `boot`
   static String _key(String? name, String prefix) {
     var key = (name ?? '').trim().toLowerCase().replaceAll(RegExp(r'[\s-]+'), '_');
     key = key.split('/').last;

@@ -5,15 +5,6 @@ import '../theme/guild_assets.dart';
 import 'models.dart';
 import 'quest_repository.dart';
 
-/// The Guild Hall as the server keeps it: GuildHallController under
-/// /api/guild-hall. Every call answers with the whole hall (GuildHallDTO),
-/// so the board is always redrawn from what the server says, never patched.
-///
-/// The JWT is added by the shared Dio (see createDio), so every request here
-/// carries `Authorization: Bearer <token>`.
-///
-/// [fetchGuildHall] throws [ApiException]. The four actions throw
-/// [QuestActionException], which the quest page shows as a toast.
 class ApiQuestRepository implements QuestRepository {
   ApiQuestRepository(this._dio);
 
@@ -21,7 +12,6 @@ class ApiQuestRepository implements QuestRepository {
 
   static const _base = '/api/guild-hall';
 
-  /// GET /api/guild-hall
   @override
   Future<GuildHallData> fetchGuildHall() async {
     try {
@@ -31,21 +21,18 @@ class ApiQuestRepository implements QuestRepository {
     }
   }
 
-  /// POST /api/guild-hall/quests/{questId}/oath
   @override
   Future<GuildHallData> swearOath(String questId) => _act(
         () => _dio.post<dynamic>('$_base/quests/$questId/oath'),
         conflict: 'This quest cannot be sworn right now.',
       );
 
-  /// DELETE /api/guild-hall/quests/{questId}/oath
   @override
   Future<GuildHallData> abandonOath(String questId) => _act(
         () => _dio.delete<dynamic>('$_base/quests/$questId/oath'),
         conflict: 'Only sworn quests can be abandoned.',
       );
 
-  /// PATCH /api/guild-hall/quests/{questId}/trials/{trialId}  {"done": bool}
   @override
   Future<GuildHallData> setTrialDone(
     String questId,
@@ -60,18 +47,12 @@ class ApiQuestRepository implements QuestRepository {
         conflict: 'Swear the oath before attempting its trials.',
       );
 
-  /// POST /api/guild-hall/quests/{questId}/claim
   @override
   Future<GuildHallData> claimBounty(String questId) => _act(
         () => _dio.post<dynamic>('$_base/quests/$questId/claim'),
         conflict: 'Finish every trial before claiming the bounty.',
       );
 
-  /// Runs one action and turns any failure into a [QuestActionException].
-  ///
-  /// The server refuses a move the rules forbid with 409 and an unknown quest
-  /// or trial with 404. Its own reason is used when the response carries one;
-  /// by default Spring leaves it out, so [conflict] stands in for it.
   Future<GuildHallData> _act(
     Future<Response<dynamic>> Function() call, {
     required String conflict,
@@ -93,8 +74,6 @@ class ApiQuestRepository implements QuestRepository {
     }
   }
 
-  /// The reason in a Spring error body, if it sent one: `message` in the
-  /// classic body, `detail` in a ProblemDetail.
   static String? _serverReason(Object? body) {
     if (body is! Map) return null;
     for (final key in const ['message', 'detail']) {
@@ -115,12 +94,7 @@ class ApiQuestRepository implements QuestRepository {
   }
 }
 
-/// Reads the server's GuildHallDTO into the app's models.
-///
-/// Throws if a required field is missing or has the wrong type; optional ones
-/// (texts, deadline, rewards) fall back to something sensible.
 abstract final class GuildHallJson {
-  /// GuildHallDTO: hero, journeys, newToday
   static GuildHallData hall(Map<String, dynamic> json) => GuildHallData(
         hero: hero(json['hero'] as Map<String, dynamic>),
         journeys: [
@@ -130,7 +104,6 @@ abstract final class GuildHallJson {
         newToday: (json['newToday'] as num?)?.toInt() ?? 0,
       );
 
-  /// HeroProgressDTO: rankTitle, level, xp, xpToNext, coins
   static HeroProgress hero(Map<String, dynamic> json) => HeroProgress(
         rankTitle: json['rankTitle'] as String? ?? '',
         level: (json['level'] as num).toInt(),
@@ -139,7 +112,6 @@ abstract final class GuildHallJson {
         coins: (json['coins'] as num?)?.toInt() ?? 0,
       );
 
-  /// GuildHallJourneyDTO: id, name, emblem, quote, bountyXp, bountyTitle, quests
   static Journey journey(Map<String, dynamic> json) => Journey(
         id: _id(json['id']),
         name: json['name'] as String? ?? '',
@@ -153,9 +125,6 @@ abstract final class GuildHallJson {
         ],
       );
 
-  /// GuildHallQuestDTO: id, journeyId, title, flavor, description, icon, xp,
-  /// peril (1-3), status (open|sworn|sealed|fulfilled), trials, deadline
-  /// (ISO instant), isBoss, titleReward, sealedReason, prerequisiteId
   static Quest quest(Map<String, dynamic> json) {
     final id = _id(json['id']);
     final isBoss = json['isBoss'] as bool? ?? false;
@@ -183,14 +152,12 @@ abstract final class GuildHallJson {
     );
   }
 
-  /// GuildHallTrialDTO: id, title, done
   static Trial trial(Map<String, dynamic> json) => Trial(
         id: _id(json['id']),
         title: json['title'] as String? ?? '',
         done: json['done'] as bool? ?? false,
       );
 
-  /// The server's ids are numbers; the app keeps them as strings.
   static String _id(Object? value) => switch (value) {
         final num n => n.toInt().toString(),
         final String s when s.isNotEmpty => s,
@@ -213,16 +180,12 @@ abstract final class GuildHallJson {
     );
   }
 
-  /// An ISO-8601 instant ("2026-12-12T18:00:00Z"), or epoch seconds if the
-  /// server is set to write dates as numbers. Shown in local time.
   static DateTime? _instant(Object? value) => switch (value) {
         final String s => DateTime.tryParse(s)?.toLocal(),
         final num n => DateTime.fromMillisecondsSinceEpoch((n * 1000).round(), isUtc: true).toLocal(),
         _ => null,
       };
 
-  /// The server has no paper colour; vary it by id, as the mock board does,
-  /// so neighbouring notices do not all look alike. Stable across reloads.
   static PaperTone _paperFor(String id) {
     final n = int.tryParse(id) ?? id.hashCode;
     return PaperTone.values[n.abs() % PaperTone.values.length];

@@ -18,8 +18,6 @@ class HomeShell extends StatefulWidget {
 
   final BazaarController? bazaar;
 
-  /// Where the Guild Hall gets its quests: the server (ApiQuestRepository)
-  /// in the real app. Left out, the hall shares the Buddy's mock board.
   final QuestRepository? quests;
 
   /// The tab to open on: `map`, `guildhall`, `bazaar` or `buddy`. Anything
@@ -39,11 +37,6 @@ class _HomeShellState extends State<HomeShell> {
   static const _guildHallIndex = 1;
   static const _buddyIndex = 3;
 
-  // The Buddy is still a mock: it posts and fulfils quests on this local
-  // board. Until the chat talks to POST /api/guide/interact, its quests show
-  // in the Guild Hall only when the hall uses the mock too (no [quests]).
-  // Once the guide is live the server creates them, and the hall refreshes
-  // from GET /api/guild-hall as it already does.
   final _buddyQuests = MockQuestRepository();
   late final QuestRepository _quests = widget.quests ?? _buddyQuests;
   final _guildHall = GuildHallRemote();
