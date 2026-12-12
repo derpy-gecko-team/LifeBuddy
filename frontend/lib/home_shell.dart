@@ -6,6 +6,7 @@ import 'buddy/data/mock_buddy_repository.dart';
 import 'buddy/data/models.dart';
 import 'theme/app_colors.dart';
 import 'guildhall/data/mock_quest_repository.dart';
+import 'guildhall/data/quest_repository.dart';
 import 'guildhall/state/guild_hall_remote.dart';
 import 'pages/bazaar_page.dart';
 import 'pages/buddy_page.dart';
@@ -13,9 +14,13 @@ import 'pages/guild_hall_page.dart';
 import 'pages/map_page.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, this.bazaar, this.initialTab});
+  const HomeShell({super.key, this.bazaar, this.initialTab, this.quests});
 
   final BazaarController? bazaar;
+
+  /// Where the Guild Hall gets its quests: the server (ApiQuestRepository)
+  /// in the real app. Left out, the hall shares the Buddy's mock board.
+  final QuestRepository? quests;
 
   /// The tab to open on: `map`, `guildhall`, `bazaar` or `buddy`. Anything
   /// else, or nothing, opens on the map.
@@ -34,11 +39,13 @@ class _HomeShellState extends State<HomeShell> {
   static const _guildHallIndex = 1;
   static const _buddyIndex = 3;
 
-  // One set of quests for the whole app. The Guild Hall shows them and the
-  // Buddy posts and fulfils them, so what Pip says it did is really there.
-  // Both are mocks until the app talks to the server; there, the quests live
-  // on the server and each tab simply fetches them.
-  final _quests = MockQuestRepository();
+  // The Buddy is still a mock: it posts and fulfils quests on this local
+  // board. Until the chat talks to POST /api/guide/interact, its quests show
+  // in the Guild Hall only when the hall uses the mock too (no [quests]).
+  // Once the guide is live the server creates them, and the hall refreshes
+  // from GET /api/guild-hall as it already does.
+  final _buddyQuests = MockQuestRepository();
+  late final QuestRepository _quests = widget.quests ?? _buddyQuests;
   final _guildHall = GuildHallRemote();
 
   // New quests the hero has not been to the Guild Hall to see yet.
@@ -70,7 +77,7 @@ class _HomeShellState extends State<HomeShell> {
     GuildHallPage(repository: _quests, remote: _guildHall, onOpenBuddy: () => setState(() => _index = _buddyIndex)),
     BazaarPage(controller: widget.bazaar),
     BuddyPage(
-      repository: MockBuddyRepository(quests: _quests),
+      repository: MockBuddyRepository(quests: _buddyQuests),
       onQuestsChanged: _onQuestsChanged,
       onOpenQuest: (questId) {
         _show(_guildHallIndex);

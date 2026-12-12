@@ -1,6 +1,9 @@
 import 'models.dart';
 
 abstract interface class QuestRepository {
+  /// XP lost for breaking a sworn oath (GuildHallService.ABANDON_COST).
+  static const abandonCost = 10;
+
   Future<GuildHallData> fetchGuildHall();
 
   Future<GuildHallData> swearOath(String questId);
