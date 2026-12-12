@@ -185,4 +185,17 @@ class GuildHallServiceTest {
         assertThat(dependent.getStatus()).isEqualTo(QuestStatus.OPEN);
         assertThat(hero.getXp()).isEqualTo(140);
     }
+
+    @Test
+    void swearOathRejectsAQuestWithAnUnfinishedPrerequisite() {
+        Quest quest = questWithStatus(4L, QuestStatus.OPEN);
+        Quest prerequisite = new Quest();
+        prerequisite.setTitle("Pack your bag");
+        prerequisite.setStatus(QuestStatus.OPEN);
+        quest.setPrerequisite(prerequisite);
+
+        assertThatThrownBy(() -> service.swearOath(1L, 4L))
+                .hasMessageContaining("Finish \"Pack your bag\" first.");
+        assertThat(quest.getStatus()).isEqualTo(QuestStatus.OPEN);
+    }
 }

@@ -66,6 +66,10 @@ public class GuildHallService {
     public GuildHallDTO swearOath(Long userId, Long questId) {
         Quest quest = ownedQuest(userId, questId);
         requireStatus(quest, OPEN, "Only open quests can be sworn.");
+        Quest prerequisite = quest.getPrerequisite();
+        if (prerequisite != null && prerequisite.getStatus() != FULFILLED) {
+            throw conflict("Finish \"" + prerequisite.getTitle() + "\" first.");
+        }
         quest.setStatus(SWORN);
         return getGuildHallData(userId);
     }
