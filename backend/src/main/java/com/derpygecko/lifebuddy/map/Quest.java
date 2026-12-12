@@ -29,8 +29,9 @@ public class Quest {
 
     private String category;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status = "OPEN";
+    private QuestStatus status = QuestStatus.OPEN;
 
     @Column(name = "started_at", nullable = false, updatable = false)
     private Instant startedAt = Instant.now();
@@ -68,4 +69,6 @@ public class Quest {
         if (completedAt == null) return null;
         return Duration.between(startedAt, completedAt).toMinutes();
     }
+
+
 }

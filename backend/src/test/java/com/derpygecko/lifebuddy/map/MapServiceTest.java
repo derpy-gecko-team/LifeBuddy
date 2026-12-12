@@ -44,14 +44,14 @@ class MapServiceTest {
     @Test
     void completesOnlyTheUsersOwnQuests() {
         Quest own = activeQuest(5L);
-        own.setStatus(MapService.QUEST_SWORN);
+        own.setStatus(QuestStatus.SWORN);
         when(quests.findByIdAndJourneyUserId(5L, 1L)).thenReturn(Optional.of(own));
         when(quests.findByIdAndJourneyUserId(99L, 1L)).thenReturn(Optional.empty());
 
         AppliedChanges changes = service.applyAiResult(1L,
                 new AiProcessResponse("ok", null, List.of(5L, 99L), null, null, null));
 
-        assertThat(own.getStatus()).isEqualTo(MapService.QUEST_FULFILLED);
+        assertThat(own.getStatus()).isEqualTo(QuestStatus.FULFILLED);
         assertThat(changes.updatedQuests()).extracting(QuestSummary::id).containsExactly(5L);
     }
 
@@ -72,7 +72,7 @@ class MapServiceTest {
     void activeQuestsIncludesOpenAndSwornQuests() {
         Quest open = activeQuest(5L);
         Quest sworn = activeQuest(6L);
-        sworn.setStatus(MapService.QUEST_SWORN);
+        sworn.setStatus(QuestStatus.SWORN);
         when(quests.findByJourneyUserIdAndStatusIn(1L, MapService.QUEST_IN_PROGRESS))
                 .thenReturn(List.of(open, sworn));
 
@@ -130,7 +130,7 @@ class MapServiceTest {
         quest.setCategory("FITNESS");
         quest.setStartedAt(startedAt);
         quest.setCompletedAt(completedAt);
-        quest.setStatus("FULFILLED");
+        quest.setStatus(QuestStatus.FULFILLED);
         quest.setBoss(true);
         journey.setQuests(List.of(quest));
 

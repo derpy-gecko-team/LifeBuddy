@@ -24,11 +24,7 @@ import java.util.*;
 public class MapService implements QuestGateway {
 
     static final String JOURNEY_ACTIVE = "ACTIVE";
-    static final String QUEST_OPEN = "OPEN";
-    static final String QUEST_SWORN = "SWORN";
-    static final String QUEST_SEALED = "SEALED";
-    static final String QUEST_FULFILLED = "FULFILLED";
-    static final Set<String> QUEST_IN_PROGRESS = Set.of(QUEST_OPEN, QUEST_SWORN);
+    static final Set<QuestStatus> QUEST_IN_PROGRESS = Set.of(QuestStatus.OPEN, QuestStatus.SWORN);
     static final String DEFAULT_TILE_TYPE = "GENERAL";
 
     private static final int[][] HEX_DIRECTIONS = {
@@ -79,7 +75,7 @@ public class MapService implements QuestGateway {
                     .filter(q -> QUEST_IN_PROGRESS.contains(q.getStatus()))
                     .ifPresent(q -> {
                         markCompleted(q);
-                        updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus()));
+                        updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus().name()));
                     });
         }
 
@@ -114,7 +110,7 @@ public class MapService implements QuestGateway {
                 quest.setCategory(qtc.category());
                 affectedJourney.getQuests().add(quest);
                 Quest saved = questRepository.save(quest);
-                updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus()));
+                updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus().name()));
             }
         }
 
@@ -147,7 +143,7 @@ public class MapService implements QuestGateway {
 
         for (Quest q : journey.getQuests()) {
             MapDtos.QuestDto dto = toQuestDto(q);
-            if (QUEST_FULFILLED.equals(q.getStatus())) {
+            if (q.getStatus() == QuestStatus.FULFILLED) {
                 completed.add(dto);
             } else {
                 active.add(dto);
@@ -168,7 +164,7 @@ public class MapService implements QuestGateway {
 
         Quest prerequisite = quest.getPrerequisite();
         String sealedReason = prerequisite != null
-                && !QUEST_FULFILLED.equals(prerequisite.getStatus())
+                && prerequisite.getStatus() != QuestStatus.FULFILLED
                 ? "Finish \"" + prerequisite.getTitle() + "\" first"
                 : null;
 
@@ -181,7 +177,7 @@ public class MapService implements QuestGateway {
                 quest.getIcon(),
                 quest.getXp(),
                 quest.getPeril(),
-                quest.getStatus().toLowerCase(Locale.ROOT),
+                quest.getStatus().name().toLowerCase(Locale.ROOT),
                 quest.getCategory(),
                 quest.getStartedAt(),
                 quest.getCompletedAt(),
@@ -203,7 +199,7 @@ public class MapService implements QuestGateway {
     }
 
     private void markCompleted(Quest quest) {
-        quest.setStatus(QUEST_FULFILLED);
+        quest.setStatus(QuestStatus.FULFILLED);
         quest.setCompletedAt(Instant.now());
     }
 
@@ -238,7 +234,7 @@ public class MapService implements QuestGateway {
 
     private MapDtos.HexTileDto toHexTileDto(Journey j) {
         int total = j.getQuests().size();
-        int done = (int) j.getQuests().stream().filter(q -> QUEST_FULFILLED.equals(q.getStatus())).count();
+        int done = (int) j.getQuests().stream().filter(q -> q.getStatus() == QuestStatus.FULFILLED).count();
         return new MapDtos.HexTileDto(
                 j.getId(), j.getTitle(), j.getTileType(),
                 j.getCoordQ(), j.getCoordR(), j.getStatus(), total, done
