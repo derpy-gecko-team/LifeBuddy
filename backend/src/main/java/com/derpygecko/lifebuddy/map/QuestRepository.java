@@ -13,4 +13,6 @@ public interface QuestRepository extends JpaRepository<Quest, Long> {
     List<Quest> findByJourneyUserIdAndStatusIn(Long userId, Collection<String> statuses);
 
     long countByJourneyUserIdAndStartedAtAfter(Long userId, Instant since);
+
+    List<Quest> findByPrerequisiteIdAndStatus(Long prerequisiteId, String status);
 }

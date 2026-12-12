@@ -9,6 +9,7 @@ import com.derpygecko.lifebuddy.map.Journey;
 import com.derpygecko.lifebuddy.map.JourneyRepository;
 import com.derpygecko.lifebuddy.map.Quest;
 import com.derpygecko.lifebuddy.map.QuestRepository;
+import com.derpygecko.lifebuddy.map.QuestTrial;
 import com.derpygecko.lifebuddy.user.User;
 import com.derpygecko.lifebuddy.user.UserService;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,11 @@ import java.util.Locale;
 @Service
 @Transactional(readOnly = true)
 public class GuildHallService {
-    private static final String FULFILLED = "FULFILLED";
+    static final String OPEN = "OPEN";
+    static final String SWORN = "SWORN";
+    static final String SEALED = "SEALED";
+    static final String FULFILLED = "FULFILLED";
+    static final int ABANDON_COST = 10;
     private static final ZoneId GUILD_HALL_ZONE = ZoneId.of("Europe/Bucharest");
 
     private final UserService userService;
@@ -43,8 +48,7 @@ public class GuildHallService {
     }
 
     public GuildHallDTO getGuildHallData(Long userId) {
-        User user = userService.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User user = currentUser(userId);
 
         List<GuildHallJourneyDTO> journeys = journeyRepository.findByUserId(userId).stream()
                 .map(this::toJourneyDto)
@@ -57,6 +61,91 @@ public class GuildHallService {
 
         HeroProgressDTO hero = HeroProgressCalculator.from(user.getXp(), user.getCoins());
         return new GuildHallDTO(hero, journeys, newToday);
+    }
+
+    @Transactional
+    public GuildHallDTO swearOath(Long userId, Long questId) {
+        Quest quest = ownedQuest(userId, questId);
+        requireStatus(quest, OPEN, "Only open quests can be sworn.");
+        quest.setStatus(SWORN);
+        return getGuildHallData(userId);
+    }
+
+    @Transactional
+    public GuildHallDTO abandonOath(Long userId, Long questId) {
+        Quest quest = ownedQuest(userId, questId);
+        requireStatus(quest, SWORN, "Only sworn quests can be abandoned.");
+        quest.setStatus(OPEN);
+
+        User user = currentUser(userId);
+        user.setXp(Math.max(0, user.getXp() - ABANDON_COST));
+        return getGuildHallData(userId);
+    }
+
+    @Transactional
+    public GuildHallDTO setTrialDone(Long userId, Long questId, Long trialId, boolean done) {
+        Quest quest = ownedQuest(userId, questId);
+        switch (quest.getStatus()) {
+            case SWORN -> { }
+            case FULFILLED -> throw conflict("This quest is already fulfilled.");
+            case SEALED -> throw conflict("This quest is sealed.");
+            default -> throw conflict("Swear the oath before attempting its trials.");
+        }
+
+        QuestTrial trial = quest.getTrials().stream()
+                .filter(t -> t.getId().equals(trialId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Trial not found"));
+        trial.setDone(done);
+        return getGuildHallData(userId);
+    }
+
+    @Transactional
+    public GuildHallDTO claimBounty(Long userId, Long questId) {
+        Quest quest = ownedQuest(userId, questId);
+        requireStatus(quest, SWORN, "Only sworn quests can be claimed.");
+        if (!quest.getTrials().stream().allMatch(QuestTrial::isDone)) {
+            throw conflict("Finish every trial before claiming the bounty.");
+        }
+
+        quest.setStatus(FULFILLED);
+        quest.setCompletedAt(Instant.now());
+        int reward = quest.getXp();
+
+        for (Quest dependent : questRepository.findByPrerequisiteIdAndStatus(quest.getId(), SEALED)) {
+            dependent.setStatus(OPEN);
+        }
+
+        Journey journey = quest.getJourney();
+        boolean journeyComplete = journey.getQuests().stream()
+                .allMatch(q -> FULFILLED.equals(q.getStatus()));
+        if (journeyComplete) {
+            reward += journey.getBountyXp();
+        }
+
+        User user = currentUser(userId);
+        user.setXp(user.getXp() + reward);
+        return getGuildHallData(userId);
+    }
+
+    private User currentUser(Long userId) {
+        return userService.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+    private Quest ownedQuest(Long userId, Long questId) {
+        return questRepository.findByIdAndJourneyUserId(questId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quest not found"));
+    }
+
+    private static void requireStatus(Quest quest, String expected, String message) {
+        if (!expected.equals(quest.getStatus())) {
+            throw conflict(message);
+        }
+    }
+
+    private static ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 
     private GuildHallJourneyDTO toJourneyDto(Journey journey) {
