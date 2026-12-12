@@ -1,5 +1,6 @@
 import 'package:lifebuddy/auth/auth_repository.dart';
 import 'package:lifebuddy/auth/auth_session.dart';
+import 'package:lifebuddy/guildhall/data/quest_repository.dart';
 import 'package:lifebuddy/home_shell.dart';
 import 'package:lifebuddy/intro/intro_page.dart';
 import 'package:lifebuddy/pages/login_page.dart';
@@ -15,9 +16,11 @@ import 'package:material_ui/material_ui.dart';
 /// and an expired token (401) only change `auth.session`; nothing else needs
 /// to navigate.
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key, required this.auth});
+  const AuthGate({super.key, required this.auth, this.quests});
 
   final AuthRepository auth;
+
+  final QuestRepository? quests;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -67,7 +70,7 @@ class _AuthGateState extends State<AuthGate> {
               )
             : session == null
                 ? LoginPage(key: const ValueKey('login'), auth: widget.auth)
-                : const HomeShell(key: ValueKey('home'));
+                : HomeShell(key: const ValueKey('home'), quests: widget.quests);
 
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 400),

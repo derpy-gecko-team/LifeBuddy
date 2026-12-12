@@ -8,7 +8,7 @@ class MockQuestRepository implements QuestRepository {
     _data = _seed(_clock());
   }
 
-  static const abandonCost = 10;
+  static const abandonCost = QuestRepository.abandonCost;
   static const _latency = Duration(milliseconds: 250);
 
   final DateTime Function() _clock;

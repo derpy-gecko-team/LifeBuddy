@@ -1,6 +1,8 @@
 import 'models.dart';
 
 abstract interface class QuestRepository {
+  static const abandonCost = 10;
+
   Future<GuildHallData> fetchGuildHall();
 
   Future<GuildHallData> swearOath(String questId);
