@@ -12,6 +12,8 @@ import 'package:lifebuddy/theme/app_theme.dart';
 import 'bazaar/data/mock_bazaar_repository.dart';
 import 'bazaar/state/bazaar_controller.dart';
 import 'buddy/active_buddy.dart';
+import 'guildhall/data/api_quest_repository.dart';
+import 'guildhall/data/quest_repository.dart';
 import 'guildhall/theme/guild_theme.dart';
 import 'pages/bazaar_page.dart';
 
@@ -26,7 +28,7 @@ void main() {
     onUnauthorized: () => auth.logout(),
   );
   auth = AuthRepository(api: AuthApi(dio), store: SecureSessionStore());
-  runApp(LifeBuddyApp(auth: auth));
+  runApp(LifeBuddyApp(auth: auth, quests: ApiQuestRepository(dio)));
 }
   
 /// Developer shortcut: skip the login and open straight on one tab.
@@ -37,9 +39,11 @@ void main() {
 const _startTab = String.fromEnvironment('START_TAB');
 
 class LifeBuddyApp extends StatefulWidget {
-  const LifeBuddyApp({super.key, required this.auth});
+  const LifeBuddyApp({super.key, required this.auth, this.quests});
 
   final AuthRepository auth;
+
+  final QuestRepository? quests;
 
   @override
   State<LifeBuddyApp> createState() => _LifeBuddyAppState();
@@ -79,7 +83,7 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
           ),
         ),
       ),
-      home: _startTab.isEmpty ? AuthGate(auth: widget.auth) : const HomeShell(initialTab: _startTab),
+      home: _startTab.isEmpty ? AuthGate(auth: widget.auth, quests: widget.quests) : const HomeShell(initialTab: _startTab),
     );
   }
 }
