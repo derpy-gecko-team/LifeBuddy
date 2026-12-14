@@ -5,6 +5,7 @@ import 'package:lifebuddy/auth/auth_repository.dart';
 import 'package:lifebuddy/auth/auth_session.dart';
 import 'package:lifebuddy/auth/session_store.dart';
 import 'package:lifebuddy/main.dart';
+import 'package:lifebuddy/map/data/mock_map_repository.dart';
 import 'package:lifebuddy/widgets/hand_drawn_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,7 +37,9 @@ Future<void> pumpLoginPage(WidgetTester tester) async {
     store: _MemoryStore(),
   );
 
-  await tester.pumpWidget(LifeBuddyApp(auth: auth));
+  final map = MockMapRepository();
+
+  await tester.pumpWidget(LifeBuddyApp(auth: auth, mapRepository: map));
   await tester.pump(); // saved-session check
   await tester.pump(const Duration(seconds: 4)); // video setup fails or times out in tests
   await tester.pumpAndSettle(); // intro, then fade to login
@@ -136,6 +139,6 @@ void main() {
       find.byType(HandDrawnTextField).first,
     );
 
-    expect(emailField.controller!.text, isEmpty);
+    expect(emailField.controller.text, isEmpty);
   });
 }

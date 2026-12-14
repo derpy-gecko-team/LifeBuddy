@@ -30,6 +30,7 @@ flutter:
     - assets/images/bazaar/
     - assets/images/buddy/
     - assets/videos/
+    - assets/images/tiles/
 
   fonts:
     - family: MySoul
