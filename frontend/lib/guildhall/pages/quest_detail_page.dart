@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/mock_quest_repository.dart';
 import '../data/models.dart';
 import '../data/quest_repository.dart';
 import '../state/guild_hall_controller.dart';
@@ -523,7 +522,7 @@ class _ActionBar extends StatelessWidget {
     final confirmed = await showGuildConfirm(
       context,
       title: 'Abandon this oath?',
-      message: 'Breaking an oath costs ${MockQuestRepository.abandonCost} XP. '
+      message: 'Breaking an oath costs ${QuestRepository.abandonCost} XP. '
           'The trials you ticked stay ticked.',
       cancelLabel: 'Keep the oath',
       confirmLabel: 'Abandon the oath',
@@ -531,7 +530,7 @@ class _ActionBar extends StatelessWidget {
     if (!confirmed || !context.mounted) return;
     await _guarded(context, () => controller.abandonOath(quest.id));
     if (context.mounted && controller.questById(quest.id)?.status == QuestStatus.open) {
-      showGuildToast(context, 'Oath abandoned. −${MockQuestRepository.abandonCost} XP.');
+      showGuildToast(context, 'Oath abandoned. −${QuestRepository.abandonCost} XP.');
     }
   }
 
@@ -571,7 +570,7 @@ class _ActionBar extends StatelessWidget {
         main = GuildButton(label: 'Swear the oath', onPressed: () => _swear(context));
         below = GuildFootnote(
           'Swearing adds this quest to your sworn list. '
-          'Abandoning it later costs ${MockQuestRepository.abandonCost} XP.',
+          'Abandoning it later costs ${QuestRepository.abandonCost} XP.',
         );
       case QuestStatus.sworn when allTrialsDone:
         main = GuildButton(

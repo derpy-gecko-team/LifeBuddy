@@ -23,8 +23,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class MapService implements QuestGateway {
 
-    static final String ACTIVE = "ACTIVE";
-    static final String COMPLETED = "COMPLETED";
+    static final String JOURNEY_ACTIVE = "ACTIVE";
+    static final Set<QuestStatus> QUEST_IN_PROGRESS = Set.of(QuestStatus.OPEN, QuestStatus.SWORN);
     static final String DEFAULT_TILE_TYPE = "GENERAL";
 
     private static final int[][] HEX_DIRECTIONS = {
@@ -42,7 +42,7 @@ public class MapService implements QuestGateway {
     @Override
     @Transactional(readOnly = true)
     public List<ActiveQuest> activeQuests(Long userId) {
-        return questRepository.findByJourneyUserIdAndStatus(userId, ACTIVE).stream()
+        return questRepository.findByJourneyUserIdAndStatusIn(userId, QUEST_IN_PROGRESS).stream()
                 .map(q -> new ActiveQuest(q.getId(), q.getTitle()))
                 .toList();
     }
@@ -51,7 +51,7 @@ public class MapService implements QuestGateway {
     @Transactional(readOnly = true)
     public List<ActiveJourney> activeJourneys(Long userId) {
         return journeyRepository.findByUserId(userId).stream()
-                .filter(j -> ACTIVE.equals(j.getStatus()))
+                .filter(j -> JOURNEY_ACTIVE.equals(j.getStatus()))
                 .map(j -> new ActiveJourney(j.getId(), j.getTitle(), j.getTileType()))
                 .toList();
     }
@@ -72,10 +72,10 @@ public class MapService implements QuestGateway {
         // 1. Mark completed quests (only the user's own active ones)
         for (Long completedId : aiResult.questsCompletedIds()) {
             questRepository.findByIdAndJourneyUserId(completedId, userId)
-                    .filter(q -> ACTIVE.equals(q.getStatus()))
+                    .filter(q -> QUEST_IN_PROGRESS.contains(q.getStatus()))
                     .ifPresent(q -> {
                         markCompleted(q);
-                        updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus()));
+                        updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus().name()));
                     });
         }
 
@@ -110,7 +110,7 @@ public class MapService implements QuestGateway {
                 quest.setCategory(qtc.category());
                 affectedJourney.getQuests().add(quest);
                 Quest saved = questRepository.save(quest);
-                updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus()));
+                updatedQuests.add(new QuestSummary(saved.getId(), saved.getTitle(), saved.getStatus().name()));
             }
         }
 
@@ -142,11 +142,8 @@ public class MapService implements QuestGateway {
         List<MapDtos.QuestDto> completed = new ArrayList<>();
 
         for (Quest q : journey.getQuests()) {
-            MapDtos.QuestDto dto = new MapDtos.QuestDto(
-                    q.getId(), q.getTitle(), q.getCategory(), q.getStatus(),
-                    q.getStartedAt(), q.getCompletedAt(), q.getDurationMinutes()
-            );
-            if (COMPLETED.equals(q.getStatus())) {
+            MapDtos.QuestDto dto = toQuestDto(q);
+            if (q.getStatus() == QuestStatus.FULFILLED) {
                 completed.add(dto);
             } else {
                 active.add(dto);
@@ -160,6 +157,40 @@ public class MapService implements QuestGateway {
         );
     }
 
+    private MapDtos.QuestDto toQuestDto(Quest quest) {
+        List<MapDtos.TrialDto> trials = quest.getTrials().stream()
+                .map(trial -> new MapDtos.TrialDto(trial.getId(), trial.getTitle(), trial.isDone()))
+                .toList();
+
+        Quest prerequisite = quest.getPrerequisite();
+        String sealedReason = prerequisite != null
+                && prerequisite.getStatus() != QuestStatus.FULFILLED
+                ? "Finish \"" + prerequisite.getTitle() + "\" first"
+                : null;
+
+        return new MapDtos.QuestDto(
+                quest.getId(),
+                quest.getJourney().getId(),
+                quest.getTitle(),
+                quest.getFlavor(),
+                quest.getDescription(),
+                quest.getIcon(),
+                quest.getXp(),
+                quest.getPeril(),
+                quest.getStatus().name().toLowerCase(Locale.ROOT),
+                quest.getCategory(),
+                quest.getStartedAt(),
+                quest.getCompletedAt(),
+                quest.getDurationMinutes(),
+                trials,
+                quest.getDeadline(),
+                quest.isBoss(),
+                null,
+                sealedReason,
+                prerequisite == null ? null : prerequisite.getId()
+        );
+    }
+
     @Transactional
     public void completeQuest(Long userId, Long questId) {
         Quest quest = questRepository.findByIdAndJourneyUserId(questId, userId)
@@ -168,7 +199,7 @@ public class MapService implements QuestGateway {
     }
 
     private void markCompleted(Quest quest) {
-        quest.setStatus(COMPLETED);
+        quest.setStatus(QuestStatus.FULFILLED);
         quest.setCompletedAt(Instant.now());
     }
 
@@ -203,7 +234,7 @@ public class MapService implements QuestGateway {
 
     private MapDtos.HexTileDto toHexTileDto(Journey j) {
         int total = j.getQuests().size();
-        int done = (int) j.getQuests().stream().filter(q -> COMPLETED.equals(q.getStatus())).count();
+        int done = (int) j.getQuests().stream().filter(q -> q.getStatus() == QuestStatus.FULFILLED).count();
         return new MapDtos.HexTileDto(
                 j.getId(), j.getTitle(), j.getTileType(),
                 j.getCoordQ(), j.getCoordR(), j.getStatus(), total, done

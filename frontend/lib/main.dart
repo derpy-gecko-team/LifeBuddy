@@ -16,6 +16,8 @@ import 'package:lifebuddy/map/state/map_scope.dart';
 import 'bazaar/data/mock_bazaar_repository.dart';
 import 'bazaar/state/bazaar_controller.dart';
 import 'buddy/active_buddy.dart';
+import 'guildhall/data/api_quest_repository.dart';
+import 'guildhall/data/quest_repository.dart';
 import 'guildhall/theme/guild_theme.dart';
 import 'pages/bazaar_page.dart';
 
@@ -35,6 +37,7 @@ void main() {
   runApp(LifeBuddyApp(
     auth: auth,
     mapRepository: useMockMap ? MockMapRepository() : ApiMapRepository(dio),
+    quests: ApiQuestRepository(dio),
   ));
 }
   
@@ -47,10 +50,12 @@ void main() {
 const _startTab = String.fromEnvironment('START_TAB');
 
 class LifeBuddyApp extends StatefulWidget {
-  const LifeBuddyApp({super.key, required this.auth, required this.mapRepository});
+  const LifeBuddyApp({super.key, required this.auth, required this.mapRepository, this.quests});
 
   final AuthRepository auth;
   final MapRepository mapRepository;
+
+  final QuestRepository? quests;
 
   @override
   State<LifeBuddyApp> createState() => _LifeBuddyAppState();
@@ -99,7 +104,7 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
           ),
         ),
       ),
-      home: _startTab.isEmpty ? AuthGate(auth: widget.auth) : const HomeShell(initialTab: _startTab),
+      home: _startTab.isEmpty ? AuthGate(auth: widget.auth, quests: widget.quests) : const HomeShell(initialTab: _startTab),
     );
   }
 }

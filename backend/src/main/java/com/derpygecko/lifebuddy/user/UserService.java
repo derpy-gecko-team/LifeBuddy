@@ -92,4 +92,8 @@ public class UserService implements UserDetailsService {
                 .findByUserIdAndPreferenceTypeAndValue(userId, preferenceType, value)
                 .ifPresent(userPreferenceRepository::delete);
     }
+
+    public Optional<User> findById(Long id) {
+        return userRepository.findById(id);
+    }
 }
