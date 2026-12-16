@@ -7,6 +7,8 @@ import 'package:lifebuddy/map/widgets/tile_sheet.dart';
 import 'package:lifebuddy/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lifebuddy/guildhall/theme/guild_theme.dart';
+import 'package:lifebuddy/theme/app_assets.dart';
+
 
 class MapPage extends StatefulWidget {
   const MapPage({super.key, this.onOpenBuddy});
@@ -63,6 +65,15 @@ class _MapPageState extends State<MapPage> {
               controller.error != null && controller.tiles.isNotEmpty;
           return Stack(
             children: [
+              Positioned.fill(
+                child: Image(
+                  image: AppAssets.mapBackground,
+                  fit: BoxFit.cover,
+                  // A wrong file name shows plain parchment instead of breaking the page.
+                  errorBuilder: (context, error, stackTrace) =>
+                      const ColoredBox(color: AppColors.parchment),
+                ),
+              ),
               Positioned.fill(child: _content(controller)),
               SafeArea(
                 child: Align(
