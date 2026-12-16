@@ -1,3 +1,4 @@
+import 'package:lifebuddy/guildhall/widgets/guild_feedback.dart';
 import 'package:lifebuddy/map/data/hex_tile.dart';
 import 'package:lifebuddy/map/state/map_controller.dart';
 import 'package:lifebuddy/map/state/map_scope.dart';
@@ -5,10 +6,14 @@ import 'package:lifebuddy/map/widgets/hex_map_view.dart';
 import 'package:lifebuddy/map/widgets/tile_sheet.dart';
 import 'package:lifebuddy/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lifebuddy/guildhall/theme/guild_theme.dart';
+import 'package:lifebuddy/theme/app_assets.dart';
+
 
 class MapPage extends StatefulWidget {
-  const MapPage({super.key});
+  const MapPage({super.key, this.onOpenBuddy});
 
+  final VoidCallback? onOpenBuddy;
   @override
   State<MapPage> createState() => _MapPageState();
 }
@@ -60,6 +65,15 @@ class _MapPageState extends State<MapPage> {
               controller.error != null && controller.tiles.isNotEmpty;
           return Stack(
             children: [
+              Positioned.fill(
+                child: Image(
+                  image: AppAssets.mapBackground,
+                  fit: BoxFit.cover,
+                  // A wrong file name shows plain parchment instead of breaking the page.
+                  errorBuilder: (context, error, stackTrace) =>
+                      const ColoredBox(color: AppColors.parchment),
+                ),
+              ),
               Positioned.fill(child: _content(controller)),
               SafeArea(
                 child: Align(
@@ -105,63 +119,46 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+  Widget _note({
+    required String title,
+    required String message,
+    Widget? action,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: GuildSpace.gutter),
+      child: Center(
+        child: GuildNote(title: title, message: message, action: action),
+      ),
+    );
+  }
+
   Widget _content(MapController controller) {
     switch (controller.state) {
       case MapLoad.idle:
       case MapLoad.loading:
         return const Center(child: CircularProgressIndicator());
       case MapLoad.failed:
-        return _Message(
-          text: controller.error ?? 'Could not load your map.',
-          actionLabel: 'Try again',
-          onAction: controller.load,
+        return _note(
+          title: 'Couldn’t load your map',
+          message: controller.error ?? 'Something went wrong. Please try again.',
+          action: GuildButton(label: 'Try again', onPressed: controller.load),
         );
       case MapLoad.ready:
         if (controller.tiles.isEmpty) {
-          return const _Message(
-            text: 'Your map is empty. Talk to your Buddy about a goal and '
-                'your first tile will appear here.',
+          return _note(
+            title: 'Your map is blank',
+            message: 'Tell your Buddy what you want to do and your first tile '
+                'will appear here.',
+            action: widget.onOpenBuddy == null
+                ? null
+                : GuildButton(
+                    label: 'Talk to your Buddy',
+                    onPressed: widget.onOpenBuddy,
+                  ),
           );
         }
         return HexMapView(tiles: controller.tiles, onTileTap: _onTileTap);
     }
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({required this.text, this.actionLabel, this.onAction});
-
-  final String text;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (actionLabel != null) ...[
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: onAction,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(160, 48),
-                ),
-                child: Text(actionLabel!),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 }
 
