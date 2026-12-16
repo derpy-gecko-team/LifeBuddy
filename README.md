@@ -9,6 +9,7 @@ LifeBuddy: Flutter app, Spring Boot backend and Python AI service
 4. If Maven import fails with "Unable to create injector":
    Settings -> Build Tools -> Maven -> Maven home path -> Bundled (Maven 3)
 5. Build: `.\mvnw.cmd clean compile` (inside `backend`)
+6. Run: `.\mvnw.cmd spring-boot:run` (inside `backend`)
 
 
 ## Database migrations (Flyway)
