@@ -66,7 +66,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   late final _pages = <Widget>[
-    const MapPage(),
+    MapPage(onOpenBuddy: () => setState(() => _index = _buddyIndex)),
     GuildHallPage(repository: _quests, remote: _guildHall, onOpenBuddy: () => setState(() => _index = _buddyIndex)),
     BazaarPage(controller: widget.bazaar),
     BuddyPage(
