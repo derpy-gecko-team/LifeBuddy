@@ -3,8 +3,9 @@ import '../../guildhall/data/models.dart';
 import 'buddy_repository.dart';
 import 'models.dart';
 
-/// Stands in for the server's guide (`POST /api/guide/interact`) until the
-/// app talks to it.
+/// Stands in for the server's guide (`POST /api/guide/interact`) when the app
+/// runs without one: the START_TAB shortcut and tests. The real app uses
+/// `ApiBuddyRepository`.
 ///
 /// It does what the real one is meant to: turn what the hero wants into
 /// quests, and what the hero has done into fulfilled ones, on the same board

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'bazaar/state/bazaar_controller.dart';
+import 'buddy/data/buddy_repository.dart';
 import 'buddy/data/mock_buddy_repository.dart';
 import 'buddy/data/models.dart';
 import 'theme/app_colors.dart';
@@ -14,11 +15,15 @@ import 'pages/guild_hall_page.dart';
 import 'pages/map_page.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, this.bazaar, this.initialTab, this.quests});
+  const HomeShell({super.key, this.bazaar, this.initialTab, this.quests, this.buddy});
 
   final BazaarController? bazaar;
 
   final QuestRepository? quests;
+
+  /// The chat with the Buddy. Without one (the START_TAB shortcut, tests),
+  /// a mock Buddy posts to a mock board that the Guild Hall also shows.
+  final BuddyRepository? buddy;
 
   /// The tab to open on: `map`, `guildhall`, `bazaar` or `buddy`. Anything
   /// else, or nothing, opens on the map.
@@ -37,8 +42,9 @@ class _HomeShellState extends State<HomeShell> {
   static const _guildHallIndex = 1;
   static const _buddyIndex = 3;
 
-  final _buddyQuests = MockQuestRepository();
-  late final QuestRepository _quests = widget.quests ?? _buddyQuests;
+  late final _mockQuests = MockQuestRepository();
+  late final QuestRepository _quests = widget.quests ?? _mockQuests;
+  late final BuddyRepository _buddy = widget.buddy ?? MockBuddyRepository(quests: _mockQuests);
   final _guildHall = GuildHallRemote();
 
   // New quests the hero has not been to the Guild Hall to see yet.
@@ -70,7 +76,7 @@ class _HomeShellState extends State<HomeShell> {
     GuildHallPage(repository: _quests, remote: _guildHall, onOpenBuddy: () => setState(() => _index = _buddyIndex)),
     BazaarPage(controller: widget.bazaar),
     BuddyPage(
-      repository: MockBuddyRepository(quests: _buddyQuests),
+      repository: _buddy,
       onQuestsChanged: _onQuestsChanged,
       onOpenQuest: (questId) {
         _show(_guildHallIndex);
