@@ -22,6 +22,8 @@ import 'guildhall/data/api_quest_repository.dart';
 import 'guildhall/data/quest_repository.dart';
 import 'guildhall/theme/guild_theme.dart';
 import 'pages/bazaar_page.dart';
+import 'settings/settings_controller.dart';
+import 'settings/settings_store.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,8 +54,14 @@ void main() {
 /// Empty unless that flag is passed, so a normal build still starts at the login.
 const _startTab = String.fromEnvironment('START_TAB');
 
+/// Developer shortcut: start with a chest of Bazaar wares and an outfit on, to
+/// see the cabin dressed. The Bazaar is still a mock, so this is all it takes.
+///
+///     flutter run --dart-define=START_TAB=cabin --dart-define=WARDROBE=true
+const _wardrobe = bool.fromEnvironment('WARDROBE');
+
 class LifeBuddyApp extends StatefulWidget {
-  const LifeBuddyApp({super.key, required this.auth, required this.mapRepository, this.quests, this.buddy});
+  const LifeBuddyApp({super.key, required this.auth, required this.mapRepository, this.quests, this.buddy, this.settings});
 
   final AuthRepository auth;
   final MapRepository mapRepository;
@@ -62,6 +70,9 @@ class LifeBuddyApp extends StatefulWidget {
 
   final BuddyRepository? buddy;
 
+  /// Where the hero's preferences are kept. On the device if not given.
+  final SettingsStore? settings;
+
   @override
   State<LifeBuddyApp> createState() => _LifeBuddyAppState();
 }
@@ -69,7 +80,7 @@ class LifeBuddyApp extends StatefulWidget {
 class _LifeBuddyAppState extends State<LifeBuddyApp> {
   
   late final BazaarController _bazaar = BazaarController(
-    MockBazaarRepository(),
+    _wardrobe ? MockBazaarRepository.wardrobe() : MockBazaarRepository(),
     beforeFirstLoad: GuildText.preload,
   )..load();
 
@@ -78,8 +89,14 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
     session: widget.auth.session,
   );
 
+  // Loaded at start-up; until then the defaults apply.
+  late final SettingsController _settings = SettingsController(
+    widget.settings ?? DeviceSettingsStore(),
+  )..load();
+
   @override
   void dispose() {
+    _settings.dispose();
     _bazaar.dispose();
     _map.dispose();
     super.dispose();
@@ -92,19 +109,24 @@ class _LifeBuddyAppState extends State<LifeBuddyApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       // Above the root navigator, so every screen (and the login) sees the same Bazaar and guide.
-      builder: (context, child) => AuthScope(
-        auth: widget.auth,
-        child: MapScope(
-          controller: _map, 
-          child: BazaarScope(
-            controller: _bazaar,
-            child: ListenableBuilder(
-              listenable: _bazaar,
-              builder: (context, child) => ActiveBuddy(
-                look: BuddyLook.forWare(_bazaar.activeBuddyId),
-                child: child!,
+      builder: (context, child) => SettingsScope(
+        controller: _settings,
+        child: SettingsApplier(
+          child: AuthScope(
+            auth: widget.auth,
+            child: MapScope(
+              controller: _map,
+              child: BazaarScope(
+                controller: _bazaar,
+                child: ListenableBuilder(
+                  listenable: _bazaar,
+                  builder: (context, child) => ActiveBuddy(
+                    look: BuddyLook.forWare(_bazaar.activeBuddyId),
+                    child: child!,
+                  ),
+                  child: child,
+                ),
               ),
-              child: child,
             ),
           ),
         ),

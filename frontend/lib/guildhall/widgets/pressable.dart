@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+
+import '../../core/haptics.dart';
 
 import '../theme/guild_theme.dart';
 
@@ -45,7 +46,7 @@ class _GuildPressableState extends State<GuildPressable> {
   void _handleTap() {
     _set(true);
     Future<void>.delayed(GuildMotion.press, () => _set(false));
-    if (widget.haptic) HapticFeedback.selectionClick();
+    if (widget.haptic) Haptics.selectionClick();
     widget.onTap?.call();
   }
 
