@@ -36,6 +36,9 @@ public class User {
     @Column(nullable = false)
     private int coins;
 
+    @Column(nullable = false)
+    private int moonstones;
+
     public User(String username, String email, String passwordHash) {
         this.username = username;
         this.email = email;
