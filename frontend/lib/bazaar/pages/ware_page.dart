@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+
+import '../../core/haptics.dart';
 
 import '../../guildhall/theme/guild_theme.dart';
 import '../../guildhall/widgets/guild_feedback.dart';
@@ -145,7 +146,7 @@ class _WarePageState extends State<WarePage> {
                       controller: _pages,
                       itemCount: _shelf.length,
                       onPageChanged: (i) {
-                        HapticFeedback.selectionClick();
+                        Haptics.selectionClick();
                         setState(() => _index = i);
                       },
                       itemBuilder: (context, i) {

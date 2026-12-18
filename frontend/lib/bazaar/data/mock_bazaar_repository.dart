@@ -3,8 +3,35 @@ import 'bazaar_repository.dart';
 import 'models.dart';
 
 class MockBazaarRepository implements BazaarRepository {
-  MockBazaarRepository({DateTime? now, this.latency = const Duration(milliseconds: 280)})
-      : _data = _seed(now ?? DateTime.now());
+  /// [owned] wares start in the hero's chest, and [wearing] ones are also
+  /// put on (one per slot), as if bought on an earlier visit.
+  MockBazaarRepository({
+    DateTime? now,
+    this.latency = const Duration(milliseconds: 280),
+    Iterable<String> owned = const [],
+    Iterable<String> wearing = const [],
+  }) : _data = _seed(now ?? DateTime.now()) {
+    for (final id in {...owned, ...wearing}) {
+      final ware = _find(id);
+      _replace(ware.copyWith(owned: true, dye: ware.dye ?? (ware.dyes.isEmpty ? null : ware.dyes.first)));
+    }
+    for (final id in wearing) {
+      final ware = _find(id);
+      for (final other in _data.wares.toList()) {
+        if (other.worn && other.slot == ware.slot) _replace(other.copyWith(worn: false));
+      }
+      _replace(ware.copyWith(worn: true));
+    }
+  }
+
+  /// A hero who has been shopping: a few avatars, companions and things to
+  /// wear in the chest, and a full outfit on. For trying the app without the
+  /// server (`--dart-define=WARDROBE=true`).
+  factory MockBazaarRepository.wardrobe({DateTime? now}) => MockBazaarRepository(
+        now: now,
+        owned: const ['avatar-forager', 'avatar-mage', 'dragon-egg', 'ironclad-helm'],
+        wearing: const ['avatar-rogue', 'moon-owl', 'wizards-hat', 'crimson-cloak', 'starlit-frame', 'title-ironclad'],
+      );
 
   final Duration latency;
   BazaarData _data;

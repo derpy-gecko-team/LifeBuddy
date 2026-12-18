@@ -2,7 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+
+import '../../core/haptics.dart';
 
 import '../state/hearing_controller.dart';
 import '../theme/buddy_theme.dart';
@@ -131,7 +132,7 @@ class _SpeakCoinState extends State<SpeakCoin> with TickerProviderStateMixin {
 
   void _throw() {
     if (!widget.enabled || _tossed || _hearing.active) return;
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(() => _tossed = true);
     final still = MediaQuery.disableAnimationsOf(context);
     _toss.duration = still ? Duration.zero : const Duration(milliseconds: 720);
@@ -147,7 +148,7 @@ class _SpeakCoinState extends State<SpeakCoin> with TickerProviderStateMixin {
     if (_toss.isAnimating) return; // decided on landing
     if (_hearing.active) {
       if (_tossed && _blaze.status == AnimationStatus.dismissed) {
-        HapticFeedback.mediumImpact();
+        Haptics.mediumImpact();
         _blaze.forward();
       }
     } else {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
+
+import '../../core/haptics.dart';
 
 import '../data/models.dart';
 import '../theme/guild_assets.dart';
@@ -81,11 +82,11 @@ class _ClaimCeremonyState extends State<_ClaimCeremony> with SingleTickerProvide
   void _onTick() {
     if (!_landed && _c.value >= 0.24) {
       _landed = true;
-      HapticFeedback.lightImpact();
+      Haptics.lightImpact();
     }
     if (_rankUp && !_ranked && _c.value >= 0.46) {
       _ranked = true;
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
     }
   }
 

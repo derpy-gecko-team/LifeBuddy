@@ -47,8 +47,9 @@ class QuestMoments extends StatelessWidget {
   /// The middle of the fire, in the frame's units up from the page's foot.
   static const _heart = 150.0;
 
-  /// Where the Guild Hall's tab sits along the tab bar: second of four.
-  static const guildHallTab = 0.375;
+  /// Where the Guild Hall's tab sits along the tab bar: the middle of the
+  /// second of five.
+  static const guildHallTab = 0.3;
 
   /// How far through [arrival] the notice reaches the tab bar.
   static const landsAt = 0.9;

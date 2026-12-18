@@ -2,7 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
+
+import '../../core/haptics.dart';
 
 import '../theme/guild_theme.dart';
 import 'ornaments.dart';
@@ -45,7 +46,7 @@ class _StampInState extends State<StampIn> with SingleTickerProviderStateMixin {
       if (!mounted) return;
       _c.forward(from: 0);
       await Future<void>.delayed(const Duration(milliseconds: 285));
-      if (mounted) HapticFeedback.mediumImpact();
+      if (mounted) Haptics.mediumImpact();
     });
   }
 

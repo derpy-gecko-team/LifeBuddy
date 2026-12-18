@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/haptics.dart';
+
 import '../../guildhall/widgets/guild_feedback.dart';
 import '../../guildhall/widgets/pressable.dart';
 import '../data/buddy_ears.dart';
@@ -250,11 +252,11 @@ class _HearthPageState extends State<HearthPage> with TickerProviderStateMixin {
     Future<void>.delayed(const Duration(milliseconds: 500), () {
       if (!mounted) return;
       if (fulfilled != null) {
-        HapticFeedback.heavyImpact();
+        Haptics.heavyImpact();
         _cheer.forward(from: 0);
       }
       if (posted != null) {
-        HapticFeedback.lightImpact();
+        Haptics.lightImpact();
         _arrival.forward(from: 0);
       }
     });

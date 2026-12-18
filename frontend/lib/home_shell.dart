@@ -12,6 +12,7 @@ import 'guildhall/state/guild_hall_remote.dart';
 import 'pages/bazaar_page.dart';
 import 'pages/buddy_page.dart';
 import 'pages/guild_hall_page.dart';
+import 'pages/ledger_page.dart';
 import 'pages/map_page.dart';
 
 class HomeShell extends StatefulWidget {
@@ -25,11 +26,11 @@ class HomeShell extends StatefulWidget {
   /// a mock Buddy posts to a mock board that the Guild Hall also shows.
   final BuddyRepository? buddy;
 
-  /// The tab to open on: `map`, `guildhall`, `bazaar` or `buddy`. Anything
-  /// else, or nothing, opens on the map.
+  /// The tab to open on: `buddy`, `guildhall`, `map`, `bazaar` or `cabin`.
+  /// Anything else, or nothing, opens on the first, the Buddy.
   final String? initialTab;
 
-  static const tabs = ['map', 'guildhall', 'bazaar', 'buddy'];
+  static const tabs = ['buddy', 'guildhall', 'map', 'bazaar', 'cabin'];
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -38,9 +39,10 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   late int _index = max(0, HomeShell.tabs.indexOf(widget.initialTab ?? ''));
 
-  static const _mapIndex = 0;
+  static const _buddyIndex = 0;
   static const _guildHallIndex = 1;
-  static const _buddyIndex = 3;
+  static const _mapIndex = 2;
+  static const _bazaarIndex = 3;
 
   late final _mockQuests = MockQuestRepository();
   late final QuestRepository _quests = widget.quests ?? _mockQuests;
@@ -72,9 +74,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   late final _pages = <Widget>[
-    MapPage(onOpenBuddy: () => setState(() => _index = _buddyIndex)),
-    GuildHallPage(repository: _quests, remote: _guildHall, onOpenBuddy: () => setState(() => _index = _buddyIndex)),
-    BazaarPage(controller: widget.bazaar),
     BuddyPage(
       repository: _buddy,
       onQuestsChanged: _onQuestsChanged,
@@ -84,6 +83,10 @@ class _HomeShellState extends State<HomeShell> {
       },
       onOpenMap: () => setState(() => _index = _mapIndex),
     ),
+    GuildHallPage(repository: _quests, remote: _guildHall, onOpenBuddy: () => setState(() => _index = _buddyIndex)),
+    MapPage(onOpenBuddy: () => setState(() => _index = _buddyIndex)),
+    BazaarPage(controller: widget.bazaar),
+    LedgerPage(quests: _quests, bazaar: widget.bazaar, onOpenBazaar: () => _show(_bazaarIndex)),
   ];
 
   @override
@@ -99,7 +102,7 @@ class _HomeShellState extends State<HomeShell> {
     return MediaQuery(
       data: media.copyWith(viewInsets: EdgeInsets.zero, padding: media.viewPadding),
       child: Scaffold(
-        // The keyboard slides over the page instead of squeezing it. All four
+        // The keyboard slides over the page instead of squeezing it. All the
         // tabs stay alive in the IndexedStack, so a resize would lay every one
         // of them out again, and repaint the Guild Hall and Bazaar walls, on
         // each frame of the keyboard's animation.
@@ -109,7 +112,11 @@ class _HomeShellState extends State<HomeShell> {
           selectedIndex: _index,
           onDestinationSelected: _show,
           destinations: [
-            const NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Map'),
+            const NavigationDestination(
+              icon: Icon(Icons.pets_outlined),
+              selectedIcon: Icon(Icons.pets),
+              label: 'Buddy',
+            ),
             NavigationDestination(
               // How many quests the Buddy has posted since the hero last looked.
               icon: Badge(
@@ -122,15 +129,16 @@ class _HomeShellState extends State<HomeShell> {
               selectedIcon: const Icon(Icons.castle),
               label: 'Guild Hall',
             ),
+            const NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Map'),
             const NavigationDestination(
               icon: Icon(Icons.storefront_outlined),
               selectedIcon: Icon(Icons.storefront),
               label: 'Bazaar',
             ),
             const NavigationDestination(
-              icon: Icon(Icons.pets_outlined),
-              selectedIcon: Icon(Icons.pets),
-              label: 'Buddy',
+              icon: Icon(Icons.cabin_outlined),
+              selectedIcon: Icon(Icons.cabin),
+              label: 'Cabin',
             ),
           ],
         ),
