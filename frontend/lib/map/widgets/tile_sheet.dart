@@ -2,8 +2,8 @@ import 'package:lifebuddy/map/data/hex_tile.dart';
 import 'package:lifebuddy/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shows what a tapped tile is. An active journey gets an "Open journey"
-/// button that calls [onOpenJourney]; a completed one only says so.
+/// Shows what a tapped tile is, with a button that calls [onOpenJourney]:
+/// "Open journey" while it is active, "View journey" once it is completed.
 Future<void> showTileSheet(
   BuildContext context,
   HexTile tile, {
@@ -60,16 +60,22 @@ class _TileSheet extends StatelessWidget {
             const SizedBox(height: 8),
             Text(progressText, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 20),
-            if (completed)
+            if (completed) ...[
               Row(
                 children: [
                   const Icon(Icons.check_circle, color: AppColors.wood),
                   const SizedBox(width: 8),
                   Text('Journey completed', style: theme.textTheme.titleMedium),
                 ],
-              )
-            else
-              // Placeholder: will open this journey in the Guild Hall.
+              ),
+              const SizedBox(height: 12),
+              // A finished journey can still be looked back on.
+              OutlinedButton(
+                onPressed: onOpenJourney,
+                child: const Text('View journey'),
+              ),
+            ] else
+              // Opens this journey's page in the Guild Hall.
               FilledButton(
                 onPressed: onOpenJourney,
                 child: const Text('Open journey'),

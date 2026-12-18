@@ -18,7 +18,7 @@ class GuildHallPage extends StatefulWidget {
   final QuestRepository? repository;
 
   /// Lets the rest of the app tell the hall its quests changed, or ask it
-  /// to open one (the Buddy does both).
+  /// to open a quest (the Buddy) or a journey (the map).
   final GuildHallRemote? remote;
 
   @override
@@ -49,10 +49,17 @@ class _GuildHallPageState extends State<GuildHallPage> {
   }
 
   Future<void> _onRemote() async {
-    final questId = widget.remote!.takeQuestToOpen();
+    final remote = widget.remote!;
+    final questId = remote.takeQuestToOpen();
+    final journeyId = remote.takeJourneyToOpen();
     await _controller.load();
-    if (!mounted || questId == null || _controller.questById(questId) == null) return;
-    await _openQuest(questId);
+    if (!mounted) return;
+    // A journey the hall does not know (yet) just leaves the board showing.
+    if (journeyId != null && _controller.journeyById(journeyId) != null) {
+      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      _openJourney(journeyId);
+    }
+    if (questId != null && _controller.questById(questId) != null) await _openQuest(questId);
   }
 
   void _openJourney(String journeyId, {Rect? origin}) {
