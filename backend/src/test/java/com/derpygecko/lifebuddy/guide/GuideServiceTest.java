@@ -18,8 +18,7 @@ import org.mockito.ArgumentCaptor;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -32,8 +31,10 @@ class GuideServiceTest {
     private final UserService users = mock(UserService.class);
     private final QuestGateway quests = mock(QuestGateway.class);
 
+    private final ChatHistoryService history = mock(ChatHistoryService.class);
+
     private GuideService service(boolean mockMode) {
-        return new GuideService(ai, users, quests, mockMode);
+        return new GuideService(ai, users, quests, history, mockMode);
     }
 
     private void aiAccepts() {
@@ -104,5 +105,12 @@ class GuideServiceTest {
 
         assertThat(service(false).interact(1L, "hi").guideMessage()).isEqualTo(GuideService.FALLBACK_MESSAGE);
         verify(quests, never()).applyAiResult(any(), any());
+    }
+
+    @Test
+    void everyExchangeIsSavedToTheHistory() {
+        service(true).interact(1L, "hello");
+
+        verify(history).record(eq(1L), eq("hello"), startsWith("(mock)"));
     }
 }
