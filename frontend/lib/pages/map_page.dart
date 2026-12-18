@@ -11,9 +11,12 @@ import 'package:lifebuddy/theme/app_assets.dart';
 
 
 class MapPage extends StatefulWidget {
-  const MapPage({super.key, this.onOpenBuddy});
+  const MapPage({super.key, this.onOpenBuddy, this.onOpenJourney});
 
   final VoidCallback? onOpenBuddy;
+
+  /// Opens a tile's journey in the Guild Hall, by the journey's id.
+  final ValueChanged<String>? onOpenJourney;
   @override
   State<MapPage> createState() => _MapPageState();
 }
@@ -43,14 +46,8 @@ class _MapPageState extends State<MapPage> {
     showTileSheet(context, tile, onOpenJourney: _openJourney);
   }
 
-  /// Placeholder until the journey page exists.
-  void _openJourney(HexTile tile) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('“${tile.title}” will open in the Guild Hall soon.'),
-      ),
-    );
-  }
+  /// A tile is a journey: the same id the Guild Hall knows it by.
+  void _openJourney(HexTile tile) => widget.onOpenJourney?.call('${tile.id}');
 
   @override
   Widget build(BuildContext context) {

@@ -84,7 +84,13 @@ class _HomeShellState extends State<HomeShell> {
       onOpenMap: () => setState(() => _index = _mapIndex),
     ),
     GuildHallPage(repository: _quests, remote: _guildHall, onOpenBuddy: () => setState(() => _index = _buddyIndex)),
-    MapPage(onOpenBuddy: () => setState(() => _index = _buddyIndex)),
+    MapPage(
+      onOpenBuddy: () => setState(() => _index = _buddyIndex),
+      onOpenJourney: (journeyId) {
+        _show(_guildHallIndex);
+        _guildHall.openJourney(journeyId);
+      },
+    ),
     BazaarPage(controller: widget.bazaar),
     LedgerPage(quests: _quests, bazaar: widget.bazaar, onOpenBazaar: () => _show(_bazaarIndex)),
   ];
