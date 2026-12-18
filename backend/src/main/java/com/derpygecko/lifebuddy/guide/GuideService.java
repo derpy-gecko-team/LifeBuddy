@@ -33,19 +33,28 @@ public class GuideService {
     private final AiClientService aiClientService;
     private final UserService userService;
     private final QuestGateway questGateway;
+    private final ChatHistoryService chatHistory;
     private final boolean mockMode;
 
     public GuideService(AiClientService aiClientService,
                         UserService userService,
                         QuestGateway questGateway,
+                        ChatHistoryService chatHistory,
                         @Value("${ai.mock:false}") boolean mockMode) {
         this.aiClientService = aiClientService;
         this.userService = userService;
         this.questGateway = questGateway;
+        this.chatHistory = chatHistory;
         this.mockMode = mockMode;
     }
 
     public InteractionResponse interact(Long userId, String userText) {
+        InteractionResponse response = reply(userId, userText);
+        chatHistory.record(userId, userText, response.guideMessage());
+        return response;
+    }
+
+    private InteractionResponse reply(Long userId, String userText) {
         if (mockMode) {
             return InteractionResponse.messageOnly("(mock) Great, I heard: \"" + userText + "\". Keep going!");
         }
