@@ -31,6 +31,12 @@ If your local database gets out of sync, reset it:
 (this deletes all local data).
 
 
+## AI service setup
+
+The guide chat uses a Python service in `ai-service/`. It needs a Gemini API key, and the backend
+only calls it when `AI_MOCK=false`. See [ai-service/README.md](ai-service/README.md).
+
+
 ## Frontend setup
 
 1. Install the [Flutter SDK](https://docs.flutter.dev/get-started/install) and run `flutter doctor` until it is happy
