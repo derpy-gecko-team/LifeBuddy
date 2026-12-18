@@ -17,6 +17,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -42,6 +43,86 @@ public class BazaarService {
     public BazaarDTO getBazaar(Long userId) {
         User user = loadUser(userId);
         return toDto(user);
+    }
+
+    public BazaarDTO buy(Long userId, String wareId, String dye) {
+        User user = loadUser(userId);
+        Ware ware = findWare(wareId);
+        UserWare entry = entryFor(userId, wareId);
+
+        if (entry.isOwned()) {
+            throw conflict(ware.getName() + " is already in your chest.");
+        }
+        List<String> dyes = ware.dyeList();
+        if (dye != null && !dyes.contains(dye)) {
+            throw conflict(ware.getName() + " does not come in that dye.");
+        }
+
+        boolean moonstones = "moonstones".equals(ware.getCurrency());
+        int have = moonstones ? user.getMoonstones() : user.getCoins();
+        if (have < ware.getPrice()) {
+            throw conflict("You are " + (ware.getPrice() - have) + " " + ware.getCurrency() + " short for this one.");
+        }
+        if (moonstones) {
+            user.setMoonstones(have - ware.getPrice());
+        } else {
+            user.setCoins(have - ware.getPrice());
+        }
+
+        entry.setOwned(true);
+        entry.setDye(dye != null ? dye : dyes.isEmpty() ? null : dyes.get(0));
+        userWareRepository.save(entry);
+        return toDto(user);
+    }
+
+    public BazaarDTO setWorn(Long userId, String wareId, boolean worn) {
+        User user = loadUser(userId);
+        Ware ware = findWare(wareId);
+        UserWare entry = userWareRepository.findByUserIdAndWareId(userId, wareId)
+                .filter(UserWare::isOwned)
+                .orElseThrow(() -> conflict("Buy " + ware.getName() + " before putting it on."));
+        if (!ware.isWearable()) {
+            throw conflict(ware.getName() + " is kept in your chest, not worn.");
+        }
+
+        if (worn) {
+            // Only one ware per slot: take off whatever else is worn there.
+            Set<String> sameSlot = wareRepository.findAllByOrderBySortOrderAsc().stream()
+                    .filter(w -> ware.getSlot().equals(w.getSlot()) && !w.getId().equals(wareId))
+                    .map(Ware::getId)
+                    .collect(Collectors.toSet());
+            for (UserWare other : userWareRepository.findByUserId(userId)) {
+                if (other.isWorn() && sameSlot.contains(other.getWareId())) {
+                    other.setWorn(false);
+                }
+            }
+        }
+        entry.setWorn(worn);
+        return toDto(user);
+    }
+
+    public BazaarDTO setWishlisted(Long userId, String wareId, boolean wishlisted) {
+        User user = loadUser(userId);
+        findWare(wareId);
+        UserWare entry = entryFor(userId, wareId);
+        entry.setWishlisted(wishlisted);
+        userWareRepository.save(entry);
+        return toDto(user);
+    }
+
+    private Ware findWare(String wareId) {
+        return wareRepository.findById(wareId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "That ware is no longer on the stall."));
+    }
+
+    private UserWare entryFor(Long userId, String wareId) {
+        return userWareRepository.findByUserIdAndWareId(userId, wareId)
+                .orElseGet(() -> new UserWare(userId, wareId));
+    }
+
+    private static ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 
     /** Loads the user and makes sure they own and wear the Old Wizard, as every new hero does. */

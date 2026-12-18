@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -92,5 +93,97 @@ class BazaarServiceTest {
         assertThat(result.wares().get(1).owned()).isTrue();
         assertThat(result.wares().get(1).dye()).isEqualTo("brick");
         assertThat(result.wares().get(1).dyes()).containsExactly("indigo", "brick");
+    }
+
+    private UserWare stubbed(String wareId) {
+        UserWare entry = new UserWare(1L, wareId);
+        when(userWares.findByUserIdAndWareId(1L, wareId)).thenReturn(Optional.of(entry));
+        return entry;
+    }
+
+    @Test
+    void buyingTakesTheGoldAndUsesTheFirstDye() {
+        user.setCoins(500);
+        when(wares.findById("wizards-hat")).thenReturn(Optional.of(ware("wizards-hat", 450, "gold", "head", "indigo,brick")));
+        UserWare entry = stubbed("wizards-hat");
+
+        service.buy(1L, "wizards-hat", null);
+
+        assertThat(user.getCoins()).isEqualTo(50);
+        assertThat(entry.isOwned()).isTrue();
+        assertThat(entry.getDye()).isEqualTo("indigo");
+    }
+
+    @Test
+    void buyingWithMoonstonesTakesMoonstones() {
+        user.setCoins(5000);
+        user.setMoonstones(40);
+        when(wares.findById("dragon-egg")).thenReturn(Optional.of(ware("dragon-egg", 35, "moonstones", "creature", null)));
+        stubbed("dragon-egg");
+
+        service.buy(1L, "dragon-egg", null);
+
+        assertThat(user.getMoonstones()).isEqualTo(5);
+        assertThat(user.getCoins()).isEqualTo(5000);
+    }
+
+    @Test
+    void cannotBuyWhatTheHeroCannotAfford() {
+        user.setCoins(100);
+        when(wares.findById("wizards-hat")).thenReturn(Optional.of(ware("wizards-hat", 450, "gold", "head", null)));
+        stubbed("wizards-hat");
+
+        assertThatThrownBy(() -> service.buy(1L, "wizards-hat", null))
+                .hasMessageContaining("You are 350 gold short for this one.");
+        assertThat(user.getCoins()).isEqualTo(100);
+    }
+
+    @Test
+    void cannotBuyTwice() {
+        user.setCoins(1000);
+        when(wares.findById("wizards-hat")).thenReturn(Optional.of(ware("wizards-hat", 450, "gold", "head", null)));
+        stubbed("wizards-hat").setOwned(true);
+
+        assertThatThrownBy(() -> service.buy(1L, "wizards-hat", null))
+                .hasMessageContaining("is already in your chest.");
+    }
+
+    @Test
+    void wearingTakesOffWhateverElseIsInThatSlot() {
+        Ware hat = ware("wizards-hat", 450, "gold", "head", null);
+        Ware helm = ware("ironclad-helm", 180, "gold", "head", null);
+        when(wares.findById("wizards-hat")).thenReturn(Optional.of(hat));
+        when(wares.findAllByOrderBySortOrderAsc()).thenReturn(List.of(hat, helm));
+        UserWare hatEntry = stubbed("wizards-hat");
+        hatEntry.setOwned(true);
+        UserWare helmEntry = new UserWare(1L, "ironclad-helm");
+        helmEntry.setOwned(true);
+        helmEntry.setWorn(true);
+        when(userWares.findByUserId(1L)).thenReturn(List.of(hatEntry, helmEntry));
+
+        service.setWorn(1L, "wizards-hat", true);
+
+        assertThat(hatEntry.isWorn()).isTrue();
+        assertThat(helmEntry.isWorn()).isFalse();
+    }
+
+    @Test
+    void cannotWearWhatTheHeroDoesNotOwn() {
+        when(wares.findById("wizards-hat")).thenReturn(Optional.of(ware("wizards-hat", 450, "gold", "head", null)));
+        stubbed("wizards-hat");
+
+        assertThatThrownBy(() -> service.setWorn(1L, "wizards-hat", true))
+                .hasMessageContaining("before putting it on.");
+    }
+
+    @Test
+    void wishlistWorksForWaresTheHeroDoesNotOwn() {
+        when(wares.findById("moon-owl")).thenReturn(Optional.of(ware("moon-owl", 2400, "gold", "creature", null)));
+        UserWare entry = stubbed("moon-owl");
+
+        service.setWishlisted(1L, "moon-owl", true);
+
+        assertThat(entry.isWishlisted()).isTrue();
+        assertThat(entry.isOwned()).isFalse();
     }
 }
