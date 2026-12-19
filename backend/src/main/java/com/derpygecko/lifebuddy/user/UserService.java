@@ -1,10 +1,13 @@
 package com.derpygecko.lifebuddy.user;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -95,5 +98,42 @@ public class UserService implements UserDetailsService {
 
     public Optional<User> findById(Long id) {
         return userRepository.findById(id);
+    }
+
+    public UserCabinProfile getUserCabinProfile(Long userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return new UserCabinProfile(user.getId(), user.getUsername(), user.getEmail(), user.getCreatedAt());
+    }
+
+    @Transactional
+    public User updateUsername(Long userId, String username) {
+        if (username == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username cannot be blank");
+        }
+
+        String trimmedUsername = username.strip();
+        if (trimmedUsername.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username cannot be blank");
+        }
+        if (trimmedUsername.length() < 3 || trimmedUsername.length() > 50) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Username must be between 3 and 50 characters"
+            );
+        }
+
+        User user = userRepository.findById(userId).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        userRepository.findByUsername(trimmedUsername).ifPresent(existingUser -> {
+            if (!existingUser.getId().equals(userId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already taken");
+            }
+        });
+
+        user.setUsername(trimmedUsername);
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already taken", exception);
+        }
     }
 }
