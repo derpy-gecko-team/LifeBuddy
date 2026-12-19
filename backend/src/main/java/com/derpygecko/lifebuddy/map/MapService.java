@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -38,6 +37,7 @@ public class MapService implements QuestGateway {
     private final JourneyRepository journeyRepository;
     private final QuestRepository questRepository;
     private final UserRepository userRepository;
+    private final QuestCompletionService questCompletionService;
 
     @Override
     @Transactional(readOnly = true)
@@ -74,7 +74,7 @@ public class MapService implements QuestGateway {
             questRepository.findByIdAndJourneyUserId(completedId, userId)
                     .filter(q -> QUEST_IN_PROGRESS.contains(q.getStatus()))
                     .ifPresent(q -> {
-                        markCompleted(q);
+                        questCompletionService.complete(userId, q);
                         updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus().name()));
                     });
         }
@@ -195,12 +195,7 @@ public class MapService implements QuestGateway {
     public void completeQuest(Long userId, Long questId) {
         Quest quest = questRepository.findByIdAndJourneyUserId(questId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quest not found"));
-        markCompleted(quest);
-    }
-
-    private void markCompleted(Quest quest) {
-        quest.setStatus(QuestStatus.FULFILLED);
-        quest.setCompletedAt(Instant.now());
+        questCompletionService.complete(userId, quest);
     }
 
     private int[] findNextFreeHex(Long userId) {
