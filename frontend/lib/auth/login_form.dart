@@ -131,7 +131,7 @@ class _LoginFormState extends State<LoginForm> {
                           key: ValueKey(registering ? 'register-email' : 'login-identifier'),
                           controller: _email, // the email when registering, username or email at login
                           enabled: !_loading,
-                          hint: registering ? 'Email' : 'Email or username',
+                          hint: registering ? 'Email' : 'Email or Username',
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           autofillHints: registering
