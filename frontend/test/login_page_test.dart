@@ -73,7 +73,7 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Enter your email'), findsOneWidget);
+    expect(find.text('Enter your username or email'), findsOneWidget);;
     expect(find.text('Enter your password'), findsOneWidget);
   });
 
