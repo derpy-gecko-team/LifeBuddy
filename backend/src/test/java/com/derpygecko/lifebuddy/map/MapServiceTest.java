@@ -74,19 +74,19 @@ class MapServiceTest {
     }
 
     @Test
-    void chatCompletionRequiresEveryTrialToBeDone() {
+    void chatCompletionAutomaticallyFinishesRemainingTrials() {
         Quest quest = activeQuest(5L);
         quest.setStatus(QuestStatus.SWORN);
         QuestTrial trial = new QuestTrial();
         quest.setTrials(List.of(trial));
         when(quests.findByIdAndJourneyUserId(5L, 1L)).thenReturn(Optional.of(quest));
 
-        assertThatThrownBy(() -> service.applyAiResult(1L,
-                new AiProcessResponse("ok", null, List.of(5L), null, null, null)))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("Finish every trial");
-        assertThat(quest.getStatus()).isEqualTo(QuestStatus.SWORN);
-        assertThat(hero.getXp()).isZero();
+        AppliedChanges changes = service.applyAiResult(1L,
+                new AiProcessResponse("ok", null, List.of(5L), null, null, null));
+
+        assertThat(trial.isDone()).isTrue();
+        assertThat(quest.getStatus()).isEqualTo(QuestStatus.FULFILLED);
+        assertThat(changes.updatedQuests()).extracting(QuestSummary::id).containsExactly(5L);
     }
 
     @Test

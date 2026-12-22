@@ -74,8 +74,13 @@ public class MapService implements QuestGateway {
             questRepository.findByIdAndJourneyUserId(completedId, userId)
                     .filter(q -> QUEST_IN_PROGRESS.contains(q.getStatus()))
                     .ifPresent(q -> {
-                        questCompletionService.complete(userId, q);
-                        updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus().name()));
+                        q.getTrials().forEach(trial -> trial.setDone(true));
+                        try {
+                            questCompletionService.complete(userId, q);
+                            updatedQuests.add(new QuestSummary(q.getId(), q.getTitle(), q.getStatus().name()));
+                        } catch (ResponseStatusException ignored) {
+                            // AI chat completion must not abort the rest of the interaction.
+                        }
                     });
         }
 
