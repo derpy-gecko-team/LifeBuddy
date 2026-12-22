@@ -101,7 +101,8 @@ public class UserService implements UserDetailsService {
     }
 
     public UserCabinProfile getUserCabinProfile(Long userId) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         return new UserCabinProfile(user.getId(), user.getUsername(), user.getEmail(), user.getCreatedAt());
     }
 
@@ -122,7 +123,8 @@ public class UserService implements UserDetailsService {
             );
         }
 
-        User user = userRepository.findById(userId).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         userRepository.findByUsername(trimmedUsername).ifPresent(existingUser -> {
             if (!existingUser.getId().equals(userId)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already taken");

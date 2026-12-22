@@ -45,4 +45,30 @@ class UserServiceTest {
 
         assertEquals(409, exception.getStatusCode().value());
     }
+
+    @Test
+    void getUserCabinProfileReturnsNotFoundStatusForMissingUser() {
+        when(userRepository.findById(42L)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> userService.getUserCabinProfile(42L)
+        );
+
+        assertEquals(404, exception.getStatusCode().value());
+        assertEquals("User not found", exception.getReason());
+    }
+
+    @Test
+    void updateUsernameReturnsNotFoundStatusForMissingUser() {
+        when(userRepository.findById(42L)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> userService.updateUsername(42L, "new-name")
+        );
+
+        assertEquals(404, exception.getStatusCode().value());
+        assertEquals("User not found", exception.getReason());
+    }
 }
