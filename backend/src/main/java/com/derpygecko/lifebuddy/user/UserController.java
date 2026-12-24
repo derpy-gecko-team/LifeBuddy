@@ -7,12 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -72,5 +67,27 @@ public class UserController {
                         "Authenticated user no longer exists"
                 ));
         return user.getId();
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserCabinProfile> getUserCabinProfile(Authentication authentication) {
+        Long currentUserId = currentUserId(authentication);
+        return ResponseEntity.ok(userService.getUserCabinProfile(currentUserId));
+    }
+
+    @PatchMapping("/me")
+    public ResponseEntity<UserCabinProfile> updateUsername(
+            @Valid @RequestBody UpdateUsernameRequest request,
+            Authentication authentication
+    ) {
+        Long currentUserId = currentUserId(authentication);
+        User newUser = userService.updateUsername(currentUserId, request.username());
+        return ResponseEntity.ok(new UserCabinProfile(newUser.getId(), newUser.getUsername(), newUser.getEmail(), newUser.getCreatedAt()));
+    }
+
+    private Long currentUserId(Authentication authentication) {
+        return userService.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"))
+                .getId();
     }
 }
