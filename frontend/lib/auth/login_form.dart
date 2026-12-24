@@ -111,7 +111,6 @@ class _LoginFormState extends State<LoginForm> {
                   constraints: const BoxConstraints(maxWidth: 400),
                   child: Form(
                     key: _formKey,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,16 +128,18 @@ class _LoginFormState extends State<LoginForm> {
                         ),
                         const SizedBox(height: 24),
                         HandDrawnTextField(
-                          key: ValueKey(registering ? 'register-email' : 'login-email'),
-                          controller: _email,
+                          key: ValueKey(registering ? 'register-email' : 'login-identifier'),
+                          controller: _email, // the email when registering, username or email at login
                           enabled: !_loading,
-                          hint: 'Email',
+                          hint: registering ? 'Email' : 'Email or Username',
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.email],
+                          autofillHints: registering
+                              ? const [AutofillHints.email]
+                              : const [AutofillHints.username, AutofillHints.email],
                           autocorrect: false,
                           enableSuggestions: false,
-                          validator: AuthValidators.email,
+                          validator: registering ? AuthValidators.email : AuthValidators.identifier,
                         ),
                         _Reveal(
                           show: registering,

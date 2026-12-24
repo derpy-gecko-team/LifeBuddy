@@ -54,10 +54,14 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequestDTO request) {
-        String email = normalizeEmail(request.getEmail());
         if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
+
+        String identifier = request.getIdentifier();
+        String email = identifier.contains("@")
+            ? normalizeEmail(identifier)
+            : userService.findByUsername(identifier).map(User::getEmail).orElse(identifier);
 
         try {
             String authenticatedEmail = authenticationManager.authenticate(
