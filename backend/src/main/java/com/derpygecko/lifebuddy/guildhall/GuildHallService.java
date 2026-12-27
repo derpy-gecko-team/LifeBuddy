@@ -11,6 +11,7 @@ import com.derpygecko.lifebuddy.map.Quest;
 import com.derpygecko.lifebuddy.map.QuestRepository;
 import com.derpygecko.lifebuddy.map.QuestStatus;
 import com.derpygecko.lifebuddy.map.QuestTrial;
+import com.derpygecko.lifebuddy.map.QuestCompletionService;
 import com.derpygecko.lifebuddy.user.User;
 import com.derpygecko.lifebuddy.user.UserService;
 import org.springframework.http.HttpStatus;
@@ -35,15 +36,18 @@ public class GuildHallService {
     private final UserService userService;
     private final JourneyRepository journeyRepository;
     private final QuestRepository questRepository;
+    private final QuestCompletionService questCompletionService;
 
     public GuildHallService(
             UserService userService,
             JourneyRepository journeyRepository,
-            QuestRepository questRepository
+            QuestRepository questRepository,
+            QuestCompletionService questCompletionService
     ) {
         this.userService = userService;
         this.journeyRepository = journeyRepository;
         this.questRepository = questRepository;
+        this.questCompletionService = questCompletionService;
     }
 
     public GuildHallDTO getGuildHallData(Long userId) {
@@ -107,27 +111,7 @@ public class GuildHallService {
     public GuildHallDTO claimBounty(Long userId, Long questId) {
         Quest quest = ownedQuest(userId, questId);
         requireStatus(quest, SWORN, "Only sworn quests can be claimed.");
-        if (!quest.getTrials().stream().allMatch(QuestTrial::isDone)) {
-            throw conflict("Finish every trial before claiming the bounty.");
-        }
-
-        quest.setStatus(FULFILLED);
-        quest.setCompletedAt(Instant.now());
-        int reward = quest.getXp();
-
-        for (Quest dependent : questRepository.findByPrerequisiteIdAndStatus(quest.getId(), SEALED)) {
-            dependent.setStatus(OPEN);
-        }
-
-        Journey journey = quest.getJourney();
-        boolean journeyComplete = journey.getQuests().stream()
-                .allMatch(q -> q.getStatus() == FULFILLED);
-        if (journeyComplete) {
-            reward += journey.getBountyXp();
-        }
-
-        User user = currentUser(userId);
-        user.setXp(user.getXp() + reward);
+        questCompletionService.complete(userId, quest);
         return getGuildHallData(userId);
     }
 
