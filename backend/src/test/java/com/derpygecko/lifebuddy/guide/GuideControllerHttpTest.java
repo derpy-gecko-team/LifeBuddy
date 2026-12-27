@@ -56,6 +56,9 @@ class GuideControllerHttpTest {
     @MockitoBean
     private QuestGateway questGateway;
 
+    @MockitoBean
+    private ChatHistoryService chatHistoryService;
+
     @BeforeEach
     void setUpUserLookup() {
         User user = new User();

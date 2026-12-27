@@ -53,7 +53,7 @@ void main() {
     await pumpLoginPage(tester);
 
     expect(find.byType(HandDrawnTextField), findsNWidgets(2));
-    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Email or Username'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Username'), findsNothing);
     expect(find.text('Confirm password'), findsNothing);
@@ -73,7 +73,7 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Enter your email'), findsOneWidget);
+    expect(find.text('Enter your username or email'), findsOneWidget);;
     expect(find.text('Enter your password'), findsOneWidget);
   });
 
@@ -118,7 +118,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HandDrawnTextField), findsNWidgets(2));
-    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Email or Username'), findsOneWidget);
     expect(find.text('Username'), findsNothing);
     expect(find.text('Confirm password'), findsNothing);
     expect(find.text('Login'), findsNWidgets(2));

@@ -7,6 +7,7 @@ import com.derpygecko.lifebuddy.map.Quest;
 import com.derpygecko.lifebuddy.map.QuestRepository;
 import com.derpygecko.lifebuddy.map.QuestStatus;
 import com.derpygecko.lifebuddy.map.QuestTrial;
+import com.derpygecko.lifebuddy.map.QuestCompletionService;
 import com.derpygecko.lifebuddy.user.User;
 import com.derpygecko.lifebuddy.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,8 +29,10 @@ class GuildHallServiceTest {
     private final UserService userService = mock(UserService.class);
     private final JourneyRepository journeyRepository = mock(JourneyRepository.class);
     private final QuestRepository questRepository = mock(QuestRepository.class);
+    private final QuestCompletionService questCompletionService =
+            new QuestCompletionService(questRepository, userService);
     private final GuildHallService service =
-            new GuildHallService(userService, journeyRepository, questRepository);
+            new GuildHallService(userService, journeyRepository, questRepository, questCompletionService);
 
     private final User hero = new User();
 
@@ -165,7 +168,7 @@ class GuildHallServiceTest {
         quest.setTrials(List.of(trial));
 
         assertThatThrownBy(() -> service.claimBounty(1L, 4L))
-                .hasMessageContaining("Finish every trial before claiming the bounty.");
+                .hasMessageContaining("Finish every trial before completing the quest.");
     }
 
     @Test

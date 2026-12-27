@@ -35,8 +35,8 @@ class AuthRepository {
     return true;
   }
 
-  Future<String?> login({required String email, required String password}) =>
-      _authenticate(() => _api.login(email: email, password: password));
+  Future<String?> login({required String identifier, required String password}) =>
+    _authenticate(() => _api.login(identifier: identifier, password: password));
 
   Future<String?> register({
     required String username,
