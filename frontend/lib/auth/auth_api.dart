@@ -10,18 +10,18 @@ class AuthApi {
 
   /// POST /api/auth/login (LoginRequestDTO: email, password)
   Future<AuthSession> login({
-    required String email,
-    required String password,
-  }) =>
-      _post(
-        '/api/auth/login',
-        {'email': email, 'password': password},
-        // Same wording for both: never reveal which part was wrong.
-        messages: const {
-          401: 'Wrong email or password.',
-          403: 'Wrong email or password.',
-        },
-      );
+  required String identifier,
+  required String password,
+}) =>
+    _post(
+      '/api/auth/login',
+      {'identifier': identifier, 'password': password},
+      // Same wording for both: never reveal which part was wrong.
+      messages: const {
+        401: 'Wrong email/username or password.',
+        403: 'Wrong email/username or password.',
+      },
+    );
 
   /// POST /api/auth/register (RegisterRequestDTO: username, email, password)
   Future<AuthSession> register({
